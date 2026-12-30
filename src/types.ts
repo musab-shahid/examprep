@@ -85,6 +85,15 @@ export interface MethodChooser {
   scenario?: string;
   options?: MethodChooserOption[];
   recommendation?: string;
+  root?: string;
+  branches?: MethodBranch[];
+}
+
+/** Recursive decision-tree branch (used by some maths topic choosers). */
+export interface MethodBranch {
+  condition: string;
+  result?: string;
+  branches?: MethodBranch[];
 }
 
 /** Limiting / special cases that clarify a law or formula. */
