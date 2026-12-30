@@ -1,10 +1,8 @@
-import type { Subject } from '../types.ts';
-import type { TrackId } from './tracks.ts';
-import { listTrackDefinitions } from './tracks.ts';
+import type { Subject } from '@/types';
 import { Calculator, Atom, Globe, Cloud, Leaf, BarChart3, BookOpen, Trophy, FileText, MessageSquareText, Puzzle, Sigma } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ExamTrack = TrackId;
+export type ExamTrack = 'fpsc' | 'hat';
 
 export interface ExamTrackMeta {
   id: ExamTrack;
@@ -18,16 +16,26 @@ export interface ExamTrackMeta {
   accent: string;
 }
 
-/** Derived from tracks.ts registry — do not hard-code a parallel list. */
-export const examTracks: ExamTrackMeta[] = listTrackDefinitions().map((d) => ({
-  id: d.id,
-  title: d.title,
-  shortTitle: d.shortTitle,
-  description: d.description,
-  icon: d.iconKey === 'GraduationCap' ? Trophy : FileText,
-  color: d.accent,
-  accent: d.accent === 'indigo' ? 'from-indigo-500 to-blue-600' : 'from-sky-500 to-cyan-600',
-}));
+export const examTracks: ExamTrackMeta[] = [
+  {
+    id: 'fpsc',
+    title: 'FPSC Exam',
+    shortTitle: 'FPSC',
+    description: 'Federal Public Service Commission — subject-based examination',
+    icon: FileText,
+    color: 'sky',
+    accent: 'from-sky-500 to-cyan-600', // matches getTrackStyle('fpsc').gradient
+  },
+  {
+    id: 'hat',
+    title: 'HAT Exam',
+    shortTitle: 'HAT',
+    description: 'Higher Education Aptitude Test — reasoning-based examination',
+    icon: Trophy,
+    color: 'indigo',
+    accent: 'from-indigo-500 to-blue-600', // matches getTrackStyle('hat').gradient
+  },
+];
 
 export const examTrackMap: Record<ExamTrack, ExamTrackMeta> = Object.fromEntries(
   examTracks.map((t) => [t.id, t])

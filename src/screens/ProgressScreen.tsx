@@ -4,9 +4,7 @@ import { useData } from '@/hooks/useData';
 import { useSubjectData } from '@/hooks/useSubjectData';
 import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { SubjectSelector, type SubjectFilterValue } from '@/components/subject/SubjectSelector';
-import { subjectMap, subjects } from '@/data/subjects';
-import { subjectsForScope } from '@/lib/track-scope';
-import { isTrackId } from '@/data/tracks';
+import { subjectMap, subjects, subjectsByTrack } from '@/data/subjects';
 import { getTopic } from '@/data/topics';
 import { getStickyMisses, getFragileWins, getTeachWithoutTestTopics } from '@/lib/item-analytics';
 import { useRouter } from '@/router';
@@ -17,25 +15,18 @@ import { computeStreak, getWeakTopics, getWeeklyAccuracy, type WeeklyAccuracyPoi
 import { computeMasteryScore } from '@/lib/constants';
 import { countMasteredTopics } from '@/lib/attention';
 import { getSubjectColor } from '@/data/subject-colors';
-import { PageContainer, Card, ProgressBar, EmptyState, PurposeLine, StreakIndicator, AchievementBadge, ScreenHeader } from '@/components/ui';
+import { PageContainer, Card, ProgressBar, EmptyState, PurposeLine, StreakIndicator, AchievementBadge } from '@/components/ui';
 import type { SubjectId } from '@/types';
 
 /** Honesty label when filter is All Subjects — stats are not bank-wide. */
 function practicedSubjectsNote(isAll: boolean): string {
   return isAll
-    ? 'Figures are limited to your active track (and exam profile). Accuracy and weak areas only include subjects you\'ve practiced in that scope.'
-    : 'Figures are limited to this subject within your active workspace.';
-}
-
-
-/** Display accuracy: distinguish unmeasured from genuine 0%. */
-function formatAccuracy(accuracy: number | null | undefined, attempts?: number): string {
-  if (attempts === 0 || accuracy === null || accuracy === undefined) return 'No quiz attempts yet';
-  return `${accuracy}% accuracy`;
+    ? 'Accuracy and weak areas reflect subjects you\'ve practiced.'
+    : '';
 }
 
 export function ProgressScreen() {
-  const { data, trackMembership } = useData();
+  const { data } = useData();
   const { navigate } = useRouter();
   const sd = useSubjectData();
   const { getActiveSubject, setActiveSubjectForScreen, activeTrack } = useSubjectSelection();
@@ -51,14 +42,9 @@ export function ProgressScreen() {
     setActiveSubjectForScreen('progress', value);
   };
 
-  const examId = isTrackId(activeTrack)
-    ? (trackMembership.enrollments[activeTrack]?.activeExamId ?? null)
-    : null;
-  const scopedSubjectIds = new Set(
-    (isTrackId(activeTrack) ? subjectsForScope({ trackId: activeTrack, examId }) : []).map((s) => s.id),
-  );
+  const scopedSubjectIds = new Set(subjectsByTrack(activeTrack).map((s) => s.id));
   const scopedTopicIdsForStreak = new Set(sd.topicsFor('all').map((t) => t.id));
-  const streakInfo = computeStreak(data, scopedTopicIdsForStreak, scopedSubjectIds);
+  const streakInfo = computeStreak(data, scopedTopicIdsForStreak);
   const allStats = sd.allSubjectsStats();
   const currentStats = isAllSubjects ? sd.statsFor('all') : sd.statsFor(activeSubject as SubjectId);
   const hasContent = isAllSubjects ? sd.totalTopics > 0 : currentStats.hasContent;
@@ -76,7 +62,7 @@ export function ProgressScreen() {
   const totalQuestionsAll = allStats.reduce((s, st) => s + st.questionsAnswered, 0);
   const subjectTopicIds = isAllSubjects ? null : new Set(sd.topicsFor(activeSubject as SubjectId).map((t) => t.id));
   const masteredTopics = countMasteredTopics(data, isAllSubjects ? null : subjectTopicIds);
-  const perfectQuizzes = data.quizHistory.filter((q) => q.total >= 5 && q.score === q.total && (!q.subjectId || scopedSubjectIds.has(q.subjectId))).length;
+  const perfectQuizzes = data.quizHistory.filter((q) => q.total >= 5 && q.score === q.total).length;
   const subjectsTouched = allStats.filter((s) => s.questionsAnswered > 0).length;
   const subjectsWithContent = allStats.filter((s) => s.hasContent).length;
 
@@ -117,11 +103,10 @@ export function ProgressScreen() {
   );
 
 return (
-    <PageContainer width="analytics">
-      <ScreenHeader
-        title="Progress"
-        subtitle={`Totals, weak areas, and streaks use your active track${examId ? ' and exam profile' : ''} only — not other tracks.`}
-      />
+    <PageContainer>
+      <div className="mb-2">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900">Progress</h1>
+      </div>
       <PurposeLine>See your growth, find your gaps, stay motivated.</PurposeLine>
 
       <div className="mb-3 sm:mb-6">
@@ -147,7 +132,7 @@ return (
           {/* Overall stats */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
             <StatCard icon={<Brain className="w-5 h-5" />} label="Questions" value={String(currentStats.questionsAnswered)} color="slate" />
-            <StatCard icon={<Target className="w-5 h-5" />} label="Accuracy" value={currentStats.questionsAnswered === 0 || currentStats.accuracy === null ? '—' : `${currentStats.accuracy}%`} color="amber" />
+            <StatCard icon={<Target className="w-5 h-5" />} label="Accuracy" value={`${currentStats.accuracy}%`} color="amber" />
             <StatCard icon={<TrendingUp className="w-5 h-5" />} label="Mastery" value={String(masteryScore)} color="green" sub="/100" />
           </div>
 
@@ -208,7 +193,7 @@ return (
                         <span className="text-sm font-bold shrink-0 ml-2">{mScore}/100</span>
                       </div>
                       <ProgressBar value={mScore} colorClass={color.bar} />
-                      <p className="text-slate-400 text-xs mt-0.5">{sStats.studiedTopics}/{sStats.totalTopics} topics · {sStats.accuracy === null ? 'No quiz attempts yet' : `${sStats.accuracy}% accuracy`}</p>
+                      <p className="text-slate-400 text-xs mt-0.5">{sStats.studiedTopics}/{sStats.totalTopics} topics · {sStats.accuracy}% accuracy</p>
                     </div>
                   );
                 })}

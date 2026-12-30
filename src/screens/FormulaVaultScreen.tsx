@@ -7,8 +7,7 @@ import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { SubjectSelector, type SubjectFilterValue } from '@/components/subject/SubjectSelector';
 import { getFormulasForSubject, refreshFormulaVault } from '@/data/formulas';
 import { subjectMap } from '@/data/subjects';
-import { getTrackForSubject } from '@/lib/exam-track';
-import { PageContainer, Card, EmptyState, LoadingSpinner, Button, ScreenHeader } from '@/components/ui';
+import { PageContainer, Card, EmptyState, LoadingSpinner, Button } from '@/components/ui';
 import type { SubjectId } from '@/types';
 
 /** Formula-heavy subjects load first so the vault is usable before every bank finishes. */
@@ -25,13 +24,11 @@ const FORMULA_PRIORITY: SubjectId[] = [
 export function FormulaVaultScreen() {
   const { navigate } = useRouter();
   const sd = useSubjectData();
-  const { getActiveSubject, setActiveSubjectForScreen, activeTrack } = useSubjectSelection();
+  const { getActiveSubject, setActiveSubjectForScreen } = useSubjectSelection();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [vaultTick, setVaultTick] = useState(0);
-  /** Bumped only by Retry — drives the load effect without self-looping */
-  const [reloadKey, setReloadKey] = useState(0);
 
   const activeSubject = getActiveSubject('formulas');
   const isAllSubjects = activeSubject === 'all';
@@ -50,9 +47,8 @@ export function FormulaVaultScreen() {
     async function load() {
       try {
         if (isAllSubjects) {
-          // Priority subjects limited to the active track (no cross-track HAT/FPSC leak)
-          const priority = FORMULA_PRIORITY.filter((id) => getTrackForSubject(id) === activeTrack);
-          await Promise.allSettled(priority.map((id) => ensureTopicsLoaded(id)));
+          // Show useful content ASAP; one slow subject must not brick the whole vault
+          await Promise.allSettled(FORMULA_PRIORITY.map((id) => ensureTopicsLoaded(id)));
           if (cancelled) return;
           setVaultTick((n) => n + 1);
           setLoading(false);
@@ -75,20 +71,19 @@ export function FormulaVaultScreen() {
 
     void load();
     return () => { cancelled = true; };
-  }, [isAllSubjects, activeSubject, ensureTopicsLoaded, activeTrack, reloadKey]);
+  }, [isAllSubjects, activeSubject, ensureTopicsLoaded]);
 
   const scopedFormulas = useMemo(() => {
-    // Always respect active track / exam profile subject set (never global vault dump)
-    void vaultTick;
-    return sd.formulasFor(isAllSubjects ? 'all' : (activeSubject as SubjectId));
-  }, [isAllSubjects, activeSubject, vaultTick, sd]);
+    if (isAllSubjects) return refreshFormulaVault();
+    return getFormulasForSubject(activeSubject as SubjectId);
+  }, [isAllSubjects, activeSubject, vaultTick]);
 
   if (loadError && scopedFormulas.length === 0) return (
     <PageContainer>
       <Card className="p-8">
         <EmptyState title="Failed to load" message="Something went wrong while loading formulas. Please try again." icon={<AlertTriangle className="w-12 h-12" />} />
         <div className="flex justify-center mt-4">
-          <Button onClick={() => { setLoadError(false); setLoading(true); setReloadKey((n) => n + 1); }}>Retry</Button>
+          <Button onClick={() => { setLoadError(false); setLoading(true); setVaultTick((n) => n + 1); }}>Retry</Button>
         </div>
       </Card>
     </PageContainer>
@@ -101,11 +96,13 @@ export function FormulaVaultScreen() {
   const categories = [...new Set(scopedFormulas.map((f) => f.category))];
 
   return (
-    <PageContainer width="wide">
-      <ScreenHeader
-        title="Formulas"
-        subtitle={`${isAllSubjects ? 'All formulas across all subjects' : `All formulas in ${subjectTitle}`}, grouped by category${loading ? ' · loading more…' : ''}`}
-      />
+    <PageContainer>
+      <div className="mb-3 sm:mb-6">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900">Formulas</h1>
+        <p className="text-slate-500 mt-1">
+          {isAllSubjects ? 'All formulas across all subjects' : `All formulas in ${subjectTitle}`}, grouped by category{loading ? ' · loading more…' : ''}
+        </p>
+      </div>
 
       <div className="mb-3 sm:mb-6">
         <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption />
@@ -114,12 +111,8 @@ export function FormulaVaultScreen() {
       {scopedFormulas.length === 0 ? (
         <Card className="p-8">
           <EmptyState
-            title={`No formulas for ${subjectTitle}`}
-            message={
-              isAllSubjects
-                ? 'No formula content is available in your active track and exam profile yet.'
-                : 'This subject has no formula entries in the study material yet — not a load failure.'
-            }
+            title={`No formulas for ${subjectTitle} yet`}
+            message="This subject doesn't have any formulas yet. Formulas will appear here as topics with formula content are added."
             icon={<GraduationCap className="w-12 h-12" />}
           />
         </Card>

@@ -6,19 +6,15 @@ import {
   Dumbbell,
 } from 'lucide-react';
 import { useRouter, type ScreenName } from '@/router';
-import { subjectsByTrack, type ExamTrack } from '@/data/subjects';
-import { listTrackDefinitions, isTrackId } from '@/data/tracks';
-import { enrolledTrackIds, trackIcon, trackAccentClasses, allTrackIds } from '@/lib/track-chrome';
+import { examTracks, subjectsByTrack, type ExamTrack } from '@/data/subjects';
 import { getSubjectStyle, getTrackStyle } from '@/data/subject-colors';
 import { useSubjectSelection, type StageScreen } from '@/contexts/subject-selection-context';
 import { useSubjectData } from '@/hooks/useSubjectData';
-import { useData } from '@/hooks/useData';
 import { ToolsTray } from '@/components/layout/ToolsTray';
 import {
   getLandingScreenForTrack,
   type ExamTrackId,
 } from '@/lib/exam-track';
-import { openTrackOptions } from '@/router/openTrack';
 import { STAGE_SCREENS, STORAGE_KEYS } from '@/lib/constants';
 import type { SubjectId } from '@/types';
 
@@ -33,25 +29,26 @@ const stageIcons: Record<StageScreen, typeof BookCopy> = {
   search: Search,
 };
 
-function trackNavStyles(trackId: ExamTrack) {
-  const a = trackAccentClasses(trackId);
-  const border = a.text.includes('indigo') ? 'border-l-indigo-600' : 'border-l-sky-500';
-  const bg = a.text.includes('indigo') ? 'bg-indigo-600/10' : 'bg-sky-500/10';
-  return {
-    activeBorder: border,
-    activeBg: bg,
-    iconColor: a.text,
-    stageActive: `${a.text} bg-slate-800`,
-  };
-}
+/** Nav accents aligned with getTrackStyle (sky vs indigo metal) */
+const trackNavStyles: Record<ExamTrack, { activeBorder: string; activeBg: string; iconColor: string; stageActive: string }> = {
+  fpsc: {
+    activeBorder: 'border-l-sky-500',
+    activeBg: 'bg-sky-500/10',
+    iconColor: getTrackStyle('fpsc').accent, // text-sky-400
+    stageActive: `${getTrackStyle('fpsc').accent} bg-slate-800`,
+  },
+  hat: {
+    activeBorder: 'border-l-indigo-600',
+    activeBg: 'bg-indigo-600/10',
+    iconColor: getTrackStyle('hat').accent, // text-indigo-400
+    stageActive: `${getTrackStyle('hat').accent} bg-slate-800`,
+  },
+};
 
 export function Sidebar() {
   const { route, navigate } = useRouter();
-  const { getActiveSubject, setActiveSubjectForScreen, setActiveTrack } = useSubjectSelection();
-  const { trackMembership, setActiveEnrolledTrack } = useData();
+  const { getActiveSubject, setActiveSubjectForScreen } = useSubjectSelection();
   const sd = useSubjectData();
-  const enrolledIds = enrolledTrackIds(trackMembership.enrollments);
-  const exploreIds = allTrackIds().filter((id) => !trackMembership.enrollments[id]);
   const [expandedSubject, setExpandedSubject] = useState<string | null>(() => {
     try { return localStorage.getItem(SIDEBAR_EXPANDED_KEY); } catch { return null; }
   });
@@ -81,20 +78,15 @@ export function Sidebar() {
   const toggleSubject = (subjectId: string) => {
     setExpandedSubject((prev) => (prev === subjectId ? null : subjectId));
   };
-  const isTrackLandingActive = (trackId: ExamTrackId) => {
-    const landing = getLandingScreenForTrack(trackId);
-    if (landing === 'track') {
-      return currentScreen === 'track' && route.trackId === trackId;
-    }
-    return currentScreen === landing;
-  };
+  const isTrackLandingActive = (trackId: ExamTrackId) =>
+    currentScreen === getLandingScreenForTrack(trackId);
   return (
-    <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-60 bg-slate-950 flex-col z-40 border-r border-slate-800/80">
+    <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-64 bg-slate-900 flex-col z-40">
       {/* Logo */}
       <div className="px-6 py-5 border-b border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-btn bg-brand-700 flex items-center justify-center shrink-0">
-            <Library className="w-5 h-5 text-white" aria-hidden />
+          <div className="w-10 h-10 rounded-btn bg-gradient-to-br from-brand-400 to-sky-600 flex items-center justify-center shrink-0 shadow-glow-brand">
+            <Library className="w-6 h-6 text-white" />
           </div>
           <div className="min-w-0">
             <h1 className="text-white font-bold text-lg leading-tight">ExamPrep Hub</h1>
@@ -116,136 +108,102 @@ export function Sidebar() {
           <Home className="w-5 h-5 shrink-0" />
           Home
         </button>
-        {/* My Tracks — enrolled only */}
-        {enrolledIds.length > 0 && (
-          <p className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            My Tracks
-          </p>
-        )}
-        {enrolledIds.map((trackId) => {
-          const track = listTrackDefinitions().find((t) => t.id === trackId);
-          if (!track) return null;
+        {/* Exam Track Groups */}
+        {examTracks.map((track) => {
+          const trackId = track.id as ExamTrackId;
+          // Full subject objects from data (color, icon) — both FPSC and HAT are multi-subject
           const trackSubs = subjectsByTrack(trackId);
-          const styles = trackNavStyles(trackId);
-          const TrackIcon = trackIcon(trackId);
+          const styles = trackNavStyles[trackId] ?? trackNavStyles.fpsc;
+          const TrackIcon = track.icon;
           const landing = getLandingScreenForTrack(trackId);
-          const isTrackActive = isTrackLandingActive(trackId) || trackMembership.activeTrackId === trackId;
+          const isTrackActive = isTrackLandingActive(trackId);
           return (
             <div key={trackId} className="mb-1">
+              {/* Track header — navigates to track landing page */}
               <button
-                type="button"
-                aria-current={trackMembership.activeTrackId === trackId ? 'page' : undefined}
-                onClick={() => {
-                  const sw = setActiveEnrolledTrack(trackId);
-                  if (sw.ok) {
-                    setActiveTrack(trackId);
-                    navigate({ ...openTrackOptions(trackId) });
-                  }
-                }}
+                onClick={() => navigate({ screen: landing, parent: null })}
                 className={`w-full flex items-center gap-3 px-4 py-2 rounded-btn text-sm font-medium transition-all duration-DEFAULT border-l-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${
                   isTrackActive
                     ? `${styles.activeBorder} text-white bg-slate-800`
                     : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >
-                <TrackIcon className={`w-5 h-5 shrink-0 ${isTrackActive ? styles.iconColor : ''}`} aria-hidden />
+                <TrackIcon className={`w-5 h-5 shrink-0 ${isTrackActive ? styles.iconColor : ''}`} />
                 <span className="flex-1 text-left">{track.title}</span>
-                {trackMembership.activeTrackId === trackId && (
-                  <span className="text-[10px] text-emerald-400 font-semibold">Active</span>
-                )}
+                <span className="text-slate-600 text-xs">{trackSubs.length}</span>
               </button>
-              {trackMembership.activeTrackId === trackId && (
-                <div className="ml-2 mt-0.5 space-y-0.5">
-                  {trackSubs.map((sub) => {
-                    const subjectId = sub.id as SubjectId;
-                    const colors = getSubjectStyle(subjectId);
-                    const Icon = sub.lucideIcon;
-                    const expanded = expandedSubject === subjectId;
-                    return (
-                      <div key={subjectId}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSubjectForScreen('learn', subjectId);
-                            setExpandedSubject((prev) => (prev === subjectId ? null : subjectId));
-                          }}
-                          className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                            expanded ? 'text-white bg-slate-800' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                          }`}
-                        >
-                          <Icon className={`w-3.5 h-3.5 shrink-0 ${colors.text}`} />
-                          <span className="flex-1 text-left truncate">{sub.title}</span>
-                          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                        </button>
-                        {expanded && (
-                          <div className="ml-2 mb-1 space-y-0.5">
-                            {STAGE_SCREENS.filter((s) => s !== 'search').map((stage) => {
-                              const StageIcon = stageIcons[stage];
-                              const active = currentScreen === stage && getActiveSubject(stage) === subjectId;
-                              return (
-                                <button
-                                  key={stage}
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveSubjectForScreen(stage, subjectId);
-                                    navigate({ screen: stage, parent: null });
-                                  }}
-                                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs capitalize ${
-                                    active ? styles.stageActive : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/60'
-                                  }`}
-                                >
-                                  <StageIcon className="w-3.5 h-3.5 shrink-0" />
-                                  {stage}
-                                </button>
-                              );
-                            })}
-                            {subjectId === 'meteo-climatology' && (
+              {/* Subject list under every track */}
+              <div className="ml-3 mt-0.5 space-y-0.5 border-l border-slate-700 pl-2">
+                {trackSubs.map((subject) => {
+                  const colors = getSubjectStyle(subject.id);
+                  const expanded = expandedSubject === subject.id;
+                  const active = isSubjectActive(subject.id);
+                  const topicCount = sd.topicsFor(subject.id as SubjectId).length;
+                  const reviewDue = getReviewDueCount(subject.id as SubjectId);
+                  return (
+                    <div key={subject.id}>
+                      <button
+                        onClick={() => toggleSubject(subject.id)}
+                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-DEFAULT border-l-2 ${
+                          active
+                            ? `${colors.borderActive.replace('border-', 'border-l-')} text-white bg-slate-800`
+                            : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${colors.dotBg} shrink-0`} />
+                        <span className="flex-1 text-left truncate text-[13px]">{subject.title}</span>
+                        {topicCount === 0 && <span className="text-slate-600 text-xs">·</span>}
+                        {expanded
+                          ? <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          : <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
+                      </button>
+                      {expanded && (
+                        <div className="ml-3 mt-0.5 mb-1 space-y-0.5 border-l border-slate-700 pl-2">
+                          {(['learn', 'practice', 'review', 'formulas', 'progress'] as StageScreen[]).map((stage) => {
+                            const StageIcon = stageIcons[stage];
+                            const stageActive = isStageActive(stage, subject.id);
+                            return (
                               <button
-                                type="button"
-                                onClick={() => navigate({ screen: 'cloud-atlas', parent: null })}
-                                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-500 hover:text-slate-300 hover:bg-slate-800/60"
+                                key={stage}
+                                onClick={() => goToStage(stage, subject.id as SubjectId)}
+                                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-DEFAULT ${
+                                  stageActive
+                                    ? styles.stageActive
+                                    : 'text-slate-500 hover:text-white hover:bg-slate-800'
+                                }`}
                               >
-                                <Cloud className="w-3.5 h-3.5 shrink-0" />
-                                Cloud Atlas
+                                <StageIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span className="flex-1 text-left capitalize">{stage}</span>
+                                {stage === 'review' && reviewDue > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none">
+                                    {reviewDue}
+                                  </span>
+                                )}
                               </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                            );
+                          })}
+                          {subject.id === 'meteo-climatology' && (
+                            <button
+                              onClick={() => navigate({ screen: 'cloud-atlas', parent: null })}
+                              className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                currentScreen === 'cloud-atlas'
+                                  ? styles.stageActive
+                                  : 'text-slate-500 hover:text-white hover:bg-slate-800'
+                              }`}
+                            >
+                              <Cloud className="w-3.5 h-3.5 shrink-0" />
+                              <span className="flex-1 text-left">Cloud Atlas</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
-
-        {/* Explore Tracks — not yet enrolled */}
-        {exploreIds.length > 0 && (
-          <p className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Explore · not started
-          </p>
-        )}
-        {exploreIds.map((trackId) => {
-          const track = listTrackDefinitions().find((t) => t.id === trackId);
-          if (!track) return null;
-          const styles = trackNavStyles(trackId);
-          const TrackIcon = trackIcon(trackId);
-          const landing = getLandingScreenForTrack(trackId);
-          return (
-            <button
-              key={`explore-${trackId}`}
-              type="button"
-              onClick={() => navigate({ ...openTrackOptions(trackId) })}
-              className="w-full flex items-center gap-3 px-4 py-2 rounded-btn text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 border-l-2 border-transparent mb-0.5"
-            >
-              <TrackIcon className="w-5 h-5 shrink-0" />
-              <span className="flex-1 text-left">{track.title}</span>
-              <span className="text-[10px] text-slate-500">Preview</span>
-            </button>
-          );
-        })}
-
         {/* Tools header */}
         <p className="text-slate-500 text-xs font-medium uppercase tracking-wide px-4 py-2 mt-3">Tools</p>
         <div className="space-y-0.5">
@@ -313,25 +271,11 @@ export function MobileNav() {
     setActiveSubjectForScreen(stage, subject);
     navigate({ screen: stage, parent: null });
   };
-  const { trackMembership } = useData();
-  const activeEnrolled = trackMembership.activeTrackId;
-  const tracksClick = () => {
-    if (activeEnrolled && isTrackId(activeEnrolled)) {
-      navigate({ ...openTrackOptions(activeEnrolled) });
-    } else {
-      // No active workspace → Home membership shell / explore
-      navigate({ screen: 'home', parent: null });
-    }
-  };
-  const tracksActive =
-    currentScreen === 'track' ||
-    currentScreen === 'fpsc' ||
-    currentScreen === 'hat';
   const navItems = [
     { icon: Home, label: 'Home', screen: 'home' as ScreenName, onClick: () => navigate({ screen: 'home', parent: null }) },
-    { icon: Library, label: 'Tracks', screen: 'track' as ScreenName, onClick: tracksClick },
+    { icon: FileText, label: 'FPSC', screen: 'fpsc' as ScreenName, onClick: () => navigate({ screen: 'fpsc', parent: null }) },
+    { icon: Trophy, label: 'HAT', screen: 'hat' as ScreenName, onClick: () => navigate({ screen: 'hat', parent: null }) },
     { icon: Dumbbell, label: 'Practice', screen: 'practice' as ScreenName, onClick: () => goToStage('practice') },
-    { icon: BookCopy, label: 'Learn', screen: 'learn' as ScreenName, onClick: () => goToStage('learn') },
   ];
   const reviewDue = (() => {
     try {
@@ -351,12 +295,12 @@ export function MobileNav() {
   return (
     <>
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-40 safe-area"
+        className="lg:hidden fixed bottom-0 left-0 right-0 glass-dark border-t border-slate-800 z-40 safe-area"
         aria-label="Primary"
       >
         <div className="flex items-center justify-around px-1 pt-1.5 pb-1">
           {navItems.map((item) => {
-            const active = item.screen === 'track' ? tracksActive : currentScreen === item.screen;
+            const active = currentScreen === item.screen;
             const Icon = item.icon;
             const isHat = item.screen === 'hat';
             const isFpsc = item.screen === 'fpsc';
@@ -380,7 +324,7 @@ export function MobileNav() {
                   />
                 )}
                 <Icon className="w-5 h-5" strokeWidth={active ? 2.25 : 2} />
-                <span className="text-[11px] font-medium leading-tight">{item.label}</span>
+                <span className="text-[10px] sm:text-[11px] font-medium leading-tight">{item.label}</span>
               </button>
             );
           })}

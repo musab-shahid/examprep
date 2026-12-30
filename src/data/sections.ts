@@ -1,4 +1,4 @@
-import type { Section } from '../types.ts';
+import type { Section } from '@/types';
 
 export const sections: Section[] = [
   // ── Meteorology & Climatology ──

@@ -8,26 +8,14 @@ import { AiTutorChat } from '@/components/AiTutorChat';
 import { allQuestions, questionsByTopic } from '@/data/questions';
 import { getTopic } from '@/data/topics';
 import { sectionMap } from '@/data/sections';
-import { useSubjectData } from '@/hooks/useSubjectData';
+import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { subjectsByTrack } from '@/data/subjects';
 import { subjectMap } from '@/data/subjects';
 import { BackButton, Breadcrumbs, HomeButton } from '@/components/layout/Breadcrumbs';
 import { PageContainer, Card, ProgressBar, Button, EmptyState, LoadingSpinner } from '@/components/ui';
 import { loadAllQuestions, loadSubjectQuestions, loadQuestionsForTopic } from '@/data/lazy-data';
 import type { Question, DifficultyFilter, PracticeMode, TimeLimitSetting, SubjectId, TopicProgress } from '@/types';
-// SubjectId used for workspace scope checks
 import { quizSignature } from '@/lib/quiz-signature';
-import { selectQuizPool, filterRestoredQuestions, targetPoolCount } from '@/lib/quiz-pool';
-import { resolveLearningScope, scopeInputFromData } from '@/lib/learning-scope';
-import {
-  validateDraftShape,
-  validateQuizRequest,
-  questionsMatchRequest,
-  isValidOptionPermutation,
-  reconcileRestoredDraft,
-  gradeAnswer,
-  type QuizSessionSnapshot,
-} from '@/lib/quiz-session';
 import { pickAdaptiveQuestions, recentQuestionIdsFromResults } from '@/lib/adaptive-select';
 import { instantiatePool } from '@/lib/quant-template';
 
@@ -47,8 +35,6 @@ function validateQuizParams(params: {
   mode?: PracticeMode;
   count?: number | 'all';
   topicId?: string;
-  topicIds?: string[];
-  scope?: 'subject' | 'all';
   subjectId?: string;
 }): string | null {
   if (!params.mode || !VALID_MODES.includes(params.mode)) {
@@ -65,14 +51,9 @@ function validateQuizParams(params: {
   if (params.subjectId !== undefined && params.subjectId !== '' && !VALID_SUBJECT_IDS.includes(params.subjectId)) {
     return `Invalid subject ID: "${params.subjectId}" does not exist.`;
   }
-  const coherence = validateQuizRequest({
-    mode: params.mode,
-    topicId: params.topicId,
-    topicIds: params.topicIds,
-    scope: params.scope,
-    subjectId: params.subjectId,
-  });
-  if (!coherence.ok) return coherence.reason;
+  if (params.mode === 'topic' && (!params.topicId || params.topicId === '')) {
+    return 'Topic quiz requires a topicId. Refusing to start a track-wide pool.';
+  }
   return null;
 }
 
@@ -100,17 +81,14 @@ function applyOptionOrder(q: Question, order: number[]): Question {
   let correctAnswer: number | number[];
   if (q.type === 'matching' && Array.isArray(q.correctAnswer)) {
     // correctAnswer[i] = matchOptions index for options[i]; permute with options
-    const mapped = order.map((oi) => (q.correctAnswer as number[])[oi]);
-    if (mapped.some((v) => v === undefined)) return q;
-    correctAnswer = mapped;
+    correctAnswer = order.map((oi) => (q.correctAnswer as number[])[oi]);
   } else if (Array.isArray(q.correctAnswer)) {
-    const mapped = (q.correctAnswer as number[]).map((oi) => inv[oi]);
-    if (mapped.some((v) => v === undefined)) return q;
-    correctAnswer = mapped.sort((a, b) => a - b);
+    correctAnswer = (q.correctAnswer as number[])
+      .map((oi) => inv[oi])
+      .filter((n) => n !== undefined)
+      .sort((a, b) => a - b);
   } else {
-    const mapped = inv[q.correctAnswer as number];
-    if (mapped === undefined) return q; // fail closed — never keep bank index after shuffle
-    correctAnswer = mapped;
+    correctAnswer = inv[q.correctAnswer as number] ?? q.correctAnswer;
   }
   return { ...q, options, correctAnswer };
 }
@@ -138,46 +116,63 @@ function applySavedOptionOrders(
   }
   return questions.map((q) => {
     const order = orderById.get(q.id);
-    if (!order || !isValidOptionPermutation(order, q.options?.length ?? 0)) return q;
+    if (!order || order.length !== q.options.length) return q;
+    // Defensive: skip invalid permutations
+    if (new Set(order).size !== order.length) return q;
     return applyOptionOrder(q, order);
   });
 }
 
 function pickQuestions(
   mode: PracticeMode,
-  topicId: string | undefined,
-  topicIds: string[] | undefined,
-  scope: 'subject' | 'all' | undefined,
-  subjectId: string | undefined,
-  count: number | 'all' | undefined,
-  difficulty: DifficultyFilter | undefined,
-  wrongPool: boolean | undefined,
-  questionResults: Record<string, { correct: boolean; timestamp: number }> | undefined,
-  track: 'fpsc' | 'hat' | null | undefined,
-  topicProgress: Record<string, TopicProgress> | undefined,
-  allowedSubjectIds: Set<string>,
-  scopeInput: import('@/lib/track-scope').ScopeInput | null,
+  topicId?: string,
+  topicIds?: string[],
+  scope?: 'subject' | 'all',
+  subjectId?: string,
+  count?: number | 'all',
+  difficulty?: DifficultyFilter,
+  wrongPool?: boolean,
+  questionResults?: Record<string, { correct: boolean; timestamp: number }>,
+  track?: 'fpsc' | 'hat',
+  topicProgress?: Record<string, TopicProgress>,
 ): Question[] {
-  const pool = selectQuizPool({
-    mode,
-    topicId,
-    topicIds,
-    scope,
-    subjectId,
-    count,
-    difficulty,
-    wrongPool,
-    questionResults,
-    track,
-    allowedSubjectIds,
-    scopeInput,
-    topicProgress,
-  });
-  if (pool.length === 0) return [];
-
-  const targetCount = targetPoolCount(mode, count, pool.length);
-
+  // Fail closed: never treat a broken topic quiz as track-wide practice
+  if (mode === 'topic' && !topicId) {
+    if (import.meta.env?.DEV) {
+      console.warn('[pickQuestions] mode=topic without topicId — returning empty pool');
+    }
+    return [];
+  }
+  const fullPool = allQuestions();
+  let pool: Question[];
+  if (mode === 'topic' && topicId) {
+    pool = questionsByTopic(topicId);
+  } else if (topicIds && topicIds.length > 0) {
+    const idSet = new Set(topicIds);
+    pool = fullPool.filter((q) => idSet.has(q.topicId));
+  } else if (scope === 'subject' && subjectId) {
+    pool = fullPool.filter((q) => sectionMap[q.sectionId]?.subjectId === subjectId);
+  } else {
+    const trackSubjectIds = new Set(subjectsByTrack(track ?? 'fpsc').map((s) => s.id));
+    pool = fullPool.filter((q) => trackSubjectIds.has(sectionMap[q.sectionId]?.subjectId));
+  }
+  if (wrongPool && questionResults) {
+    const wrongIds = new Set(Object.entries(questionResults).filter(([, r]) => !r.correct).map(([qid]) => qid));
+    pool = pool.filter((q) => wrongIds.has(q.id));
+  }
+  if (difficulty && difficulty !== 'any') {
+    pool = pool.filter((q) => q.difficulty === difficulty);
+  }
+  // Explicit "all", legacy >=999, or review/challenge default → entire pool
+  const targetCount = (() => {
+    if (count === 'all' || (typeof count === 'number' && count >= 999)) return pool.length;
+    if (count !== undefined) return count;
+    if (mode === 'mock') return 60;
+    if (mode === 'review' || mode === 'challenge') return pool.length;
+    return 10;
+  })();
   if (mode === 'mock') {
+    // Exam-like fixed mix — not adaptive (fairness / realism)
     if (pool.length <= targetCount) return shuffleArray(pool);
     const easyPool = pool.filter((q) => q.difficulty === 'easy');
     const mediumPool = pool.filter((q) => q.difficulty === 'medium');
@@ -190,6 +185,7 @@ function pickQuestions(
       ...shuffleArray(mediumPool).slice(0, Math.min(targetMedium, mediumPool.length)),
       ...shuffleArray(hardPool).slice(0, Math.min(targetHard, hardPool.length)),
     ];
+    // Fill from leftover if a difficulty band is short
     if (picked.length < targetCount) {
       const pickedIds = new Set(picked.map((q) => q.id));
       const leftover = pool.filter((q) => !pickedIds.has(q.id));
@@ -198,6 +194,7 @@ function pickQuestions(
     }
     return shuffleArray(picked);
   }
+  // Adaptive: wrong / unseen / SR-due / weak / near-miss / variant groups
   return pickAdaptiveQuestions(pool, Math.min(targetCount, pool.length), {
     mode,
     questionResults,
@@ -207,7 +204,27 @@ function pickQuestions(
 }
 
 function isCorrect(question: Question, selectedIndex: number[]): boolean {
-  return gradeAnswer(question, selectedIndex);
+  if (question.type === 'multi') {
+    const correct = [...(question.correctAnswer as number[])].sort();
+    const selected = [...selectedIndex].sort();
+    return correct.length === selected.length && correct.every((v, i) => v === selected[i]);
+  }
+  if (question.type === 'fill_blank') {
+    if (selectedIndex.length === 0) return false;
+    const correctIdx = question.correctAnswer as number;
+    return selectedIndex[0] === correctIdx;
+  }
+  if (question.type === 'matching') {
+    const correct = question.correctAnswer as number[];
+    // Dense check: sparse holes are skipped by Array#every and would false-pass
+    if (selectedIndex.length !== correct.length) return false;
+    for (let i = 0; i < correct.length; i++) {
+      const v = selectedIndex[i];
+      if (v === undefined || v === null || v < 0 || v !== correct[i]) return false;
+    }
+    return true;
+  }
+  return selectedIndex.length === 1 && selectedIndex[0] === question.correctAnswer;
 }
 
 type AnswerRecord = {
@@ -273,7 +290,6 @@ interface SavedQuizProgress {
   timeLimit?: TimeLimitSetting;
   wrongPool?: boolean;
   track?: 'fpsc' | 'hat';
-  examId?: string | null;
 }
 
 function saveQuizProgress(
@@ -287,8 +303,7 @@ function saveQuizProgress(
   difficulty?: DifficultyFilter,
   timeLimit?: TimeLimitSetting,
   wrongPool?: boolean,
-  track?: 'fpsc' | 'hat' | null,
-  examId?: string | null,
+  track?: 'fpsc' | 'hat',
 ): void {
   try {
     const progress: SavedQuizProgress = {
@@ -306,8 +321,7 @@ function saveQuizProgress(
       difficulty,
       timeLimit,
       wrongPool,
-      track: track ?? undefined,
-      examId: examId ?? null,
+      track,
     };
     localStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify(progress));
   } catch { /* ignore */ }
@@ -318,9 +332,8 @@ function loadQuizProgress(): SavedQuizProgress | null {
     const raw = localStorage.getItem(QUIZ_PROGRESS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const v = validateDraftShape(parsed);
-    if (!v.ok) return null;
-    return v.draft as SavedQuizProgress;
+    if (!parsed || !Array.isArray(parsed.questionIds) || !Array.isArray(parsed.answers)) return null;
+    return parsed as SavedQuizProgress;
   } catch { return null; }
 }
 
@@ -346,12 +359,7 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
     else navigate({ screen: 'home', parent: null });
   }, [canGoBack, back, navigate]);
   const { recordQuiz, data } = useData();
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const sd = useSubjectData();
-  const learningScope = resolveLearningScope(data);
-  const activeTrack = learningScope?.trackId ?? null;
-  const activeExamId = learningScope?.examId ?? null;
+  const { activeTrack } = useSubjectSelection();
   const [state, setState] = useState<QuizState | null>(null);
   const [finished, setFinished] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -363,8 +371,6 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
   // Snapshot question results once at mount — do not rewrite every render
   const questionResultsSnapshot = useRef(data.questionResults);
   // Lock track for this quiz session so mid-quiz track switches do not re-init
-  /** Locked at init/resume — one workspace for the whole session */
-  const sessionRef = useRef<QuizSessionSnapshot | null>(null);
   const trackRef = useRef(activeTrack);
 
   // Refs for stable handlers in keyboard / timer effects
@@ -386,31 +392,7 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
 
   const initQuiz = useCallback(() => {
     recordedRef.current = false;
-    // Prefer existing locked session workspace (mid-session membership changes must not re-scope)
-    let snap = sessionRef.current;
-    if (!snap) {
-      const ls = resolveLearningScope(dataRef.current);
-      if (!ls) {
-        setState(null);
-        setFinished(false);
-        setResults(null);
-        sessionRef.current = null;
-        return;
-      }
-      snap = {
-        trackId: ls.trackId,
-        examId: ls.examId,
-        allowedSubjectIds: Array.from(ls.subjectIds),
-        scopeInput: { trackId: ls.trackId, examId: ls.examId },
-      };
-      sessionRef.current = snap;
-      trackRef.current = ls.trackId;
-    }
-    const pool = pickQuestions(
-      mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool,
-      questionResultsSnapshot.current, snap.trackId, dataRef.current.topicProgress,
-      new Set(snap.allowedSubjectIds), snap.scopeInput,
-    );
+    const pool = pickQuestions(mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool, questionResultsSnapshot.current, trackRef.current, data.topicProgress);
     // Phase D: materialize quant templates (new numbers); strength stays on base id
     const sessionSeed = `${Date.now()}-${mode}-${topicId ?? subjectId ?? 'all'}`;
     const materialized = instantiatePool(pool, sessionSeed);
@@ -428,45 +410,32 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
   // Check for saved quiz progress on mount — only offer resume if full signature matches
   useEffect(() => {
     const saved = loadQuizProgress();
-    if (!saved || saved.answers.length === 0) return;
-    // Without an active workspace, do not discard a potentially valid draft
-    if (!activeTrack) return;
-    const currentSig = quizSignature({
-      mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool,
-      track: activeTrack, examId: activeExamId, timeLimit,
-    });
-    const savedSig = quizSignature({
-      mode: saved.mode,
-      topicId: saved.topicId,
-      topicIds: saved.topicIds,
-      scope: saved.scope,
-      subjectId: saved.subjectId,
-      count: saved.count,
-      difficulty: saved.difficulty,
-      wrongPool: saved.wrongPool,
-      track: saved.track,
-      examId: saved.examId ?? null,
-      timeLimit: saved.timeLimit,
-    });
-    if (currentSig === savedSig) {
-      setResumeOffer(saved);
-    } else {
-      // Only clear when we can positively prove mismatch against a real workspace
-      clearQuizProgress();
-      setResumeOffer(null);
+    if (saved && saved.answers.length > 0) {
+      const currentSig = quizSignature({ mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool, track: activeTrack, timeLimit });
+      const savedSig = quizSignature({
+        mode: saved.mode,
+        topicId: saved.topicId,
+        topicIds: saved.topicIds,
+        scope: saved.scope,
+        subjectId: saved.subjectId,
+        count: saved.count,
+        difficulty: saved.difficulty,
+        wrongPool: saved.wrongPool,
+        track: saved.track,
+        timeLimit: saved.timeLimit,
+      });
+      if (currentSig === savedSig) {
+        setResumeOffer(saved);
+      } else {
+        clearQuizProgress();
+      }
     }
-  }, [mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool, activeTrack, activeExamId, timeLimit]);
+  }, [mode, topicId, topicIds, scope, subjectId, count, difficulty, wrongPool, activeTrack]);
 
   // Save quiz progress whenever answers or currentIdx changes
   useEffect(() => {
     if (state && !finished && state.questions.length > 0) {
-      const sess = sessionRef.current;
-      if (!sess) return;
-      saveQuizProgress(
-        state, mode, topicId, subjectId, topicIds, scope, count, difficulty, timeLimit, wrongPool,
-        sess.trackId,
-        sess.examId,
-      );
+      saveQuizProgress(state, mode, topicId, subjectId, topicIds, scope, count, difficulty, timeLimit, wrongPool, trackRef.current);
     }
   }, [state?.answers, state?.currentIdx, finished, mode, topicId, subjectId, topicIds, scope, count, difficulty, timeLimit, wrongPool]);
 
@@ -490,80 +459,45 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
       initQuiz();
       return;
     }
-    const ls = resolveLearningScope(data);
-    if (!ls) {
-      clearQuizProgress();
-      setQuestionsLoading(false);
-      initQuiz();
-      return;
-    }
-    // Draft workspace must match current canonical workspace
-    if ((saved.track ?? null) !== ls.trackId || (saved.examId ?? null) !== (ls.examId ?? null)) {
-      clearQuizProgress();
-      setQuestionsLoading(false);
-      initQuiz();
-      return;
-    }
-    const snap: QuizSessionSnapshot = {
-      trackId: ls.trackId,
-      examId: ls.examId,
-      allowedSubjectIds: Array.from(ls.subjectIds),
-      scopeInput: { trackId: ls.trackId, examId: ls.examId },
-    };
-    sessionRef.current = snap;
-    trackRef.current = ls.trackId;
     const allQs = allQuestions();
-    const scoped = filterRestoredQuestions(
-      allQs,
-      saved.questionIds,
-      new Set(snap.allowedSubjectIds),
-      snap.scopeInput,
-    );
-    if (!scoped || scoped.length === 0) {
+    const qMap = new Map(allQs.map((q) => [q.id, q]));
+    const bankQuestions = saved.questionIds.map((id) => qMap.get(id)).filter((q): q is Question => q !== undefined);
+    if (bankQuestions.length === 0) {
       clearQuizProgress();
       setQuestionsLoading(false);
       initQuiz();
       return;
     }
-    if (!questionsMatchRequest(scoped, {
-      mode: saved.mode,
-      topicId: saved.topicId,
-      topicIds: saved.topicIds,
-      scope: saved.scope,
-      subjectId: saved.subjectId,
-      difficulty: saved.difficulty,
-      wrongPool: saved.wrongPool,
-    }, dataRef.current.questionResults)) {
-      clearQuizProgress();
-      setQuestionsLoading(false);
-      initQuiz();
-      return;
+    // Restore session option order by question id (survives missing bank items)
+    const restoredQuestions = applySavedOptionOrders(bankQuestions, saved.questionIds, saved.optionOrders);
+    const orderById = new Map<string, number[]>();
+    if (saved.optionOrders?.length) {
+      saved.questionIds.forEach((id, i) => {
+        if (saved.optionOrders![i]) orderById.set(id, saved.optionOrders![i]);
+      });
     }
-    const bankQuestions = scoped;
-    const reconciled = reconcileRestoredDraft(bankQuestions, saved);
-    if (!reconciled.ok) {
-      clearQuizProgress();
-      setQuestionsLoading(false);
-      initQuiz();
-      return;
-    }
+    const optionOrders = restoredQuestions.map((q) => {
+      const savedOrder = orderById.get(q.id);
+      if (savedOrder && savedOrder.length === q.options.length) return savedOrder;
+      return q.options.map((_, i) => i);
+    });
     recordedRef.current = false;
     const resumedElapsed = Math.max(0, saved.elapsedSeconds ?? 0);
     setState({
-      questions: reconciled.questions,
-      optionOrders: reconciled.optionOrders,
-      currentIdx: Math.min(saved.currentIdx, reconciled.questions.length - 1),
+      questions: restoredQuestions,
+      optionOrders,
+      currentIdx: Math.min(saved.currentIdx, restoredQuestions.length - 1),
       selectedIndices: [],
       checked: false,
-      // Correctness recomputed — never trust stored boolean alone
-      answers: reconciled.answers,
+      answers: saved.answers,
+      // Back-date startTime so the interval picks up remaining time correctly
       startTime: Date.now() - resumedElapsed * 1000,
       elapsed: resumedElapsed,
     });
     setFinished(false);
     setResults(null);
     setQuestionsLoading(false);
-  }, [resumeOffer, initQuiz, data]);
+  }, [resumeOffer, initQuiz]);
 
   const declineResume = useCallback(() => {
     setResumeOffer(null);
@@ -572,16 +506,7 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
 
   const handleRetry = useCallback(() => {
     if (wrongPool) {
-      const sess = sessionRef.current;
-      if (!sess) {
-        setRetakeEmpty(true);
-        return;
-      }
-      const pool = pickQuestions(
-        mode, topicId, topicIds, scope, subjectId, count, difficulty, true,
-        data.questionResults, sess.trackId, data.topicProgress,
-        new Set(sess.allowedSubjectIds), sess.scopeInput,
-      );
+      const pool = pickQuestions(mode, topicId, topicIds, scope, subjectId, count, difficulty, true, data.questionResults, trackRef.current, data.topicProgress);
       if (pool.length === 0) {
         setRetakeEmpty(true);
         return;
@@ -591,25 +516,10 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
     initQuiz();
   }, [wrongPool, data.questionResults, mode, topicId, topicIds, scope, subjectId, count, difficulty, initQuiz]);
 
-  // Load questions first, then init quiz.
-  // Param-key change starts a *new* session (clears snapshot). Membership-only
-  // AppData updates must not re-run this effect or wipe in-progress answers.
-  const quizParamKey = [
-    mode,
-    topicId ?? '',
-    (topicIds ?? []).slice().sort().join(','),
-    scope ?? '',
-    subjectId ?? '',
-    String(count ?? ''),
-    difficulty ?? '',
-    String(wrongPool ?? false),
-    String(timeLimit ?? ''),
-  ].join('|');
-
+  // Load questions first, then init quiz
+  // Re-runs when quiz params change because initQuiz is memoized on those deps.
   useEffect(() => {
     let cancelled = false;
-    sessionRef.current = null;
-    trackRef.current = null;
     setQuestionsLoadError(false);
     setRetakeEmpty(false);
     const load = async () => {
@@ -635,8 +545,8 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
     };
     load();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by quizParamKey
-  }, [quizParamKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mode/topicId/scope/subjectId live inside initQuiz
+  }, [initQuiz]);
 
   // ── Shared finish helper — side effects only outside setState updaters ──
   const finishQuiz = useCallback((s: QuizState, finalAnswers: AnswerRecord[]) => {
@@ -882,7 +792,7 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
   }, [finished, showExitConfirm, showKeysHelp, handleCheck, handleNext, handleExit, toggleOption]);
 
   // ── Early returns only AFTER all hooks ──
-  const validationError = validateQuizParams({ mode, count, topicId, topicIds, scope, subjectId });
+  const validationError = validateQuizParams({ mode, count, topicId, subjectId });
   if (validationError) {
     return (
       <PageContainer>
@@ -901,71 +811,6 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
         </Card>
       </PageContainer>
     );
-  }
-
-  if (!learningScope) {
-    return (
-      <PageContainer>
-        <div className="flex items-center gap-2 mb-4"><BackButton fallbackToHome /><Breadcrumbs /></div>
-        <Card className="p-8">
-          <EmptyState
-            title="No active workspace"
-            message="Enroll in a track and set it active before starting a quiz."
-            icon={<AlertTriangle className="w-12 h-12" />}
-          />
-          <div className="flex justify-center mt-4">
-            <Button variant="secondary" onClick={() => navigate({ screen: 'home', parent: null })}>
-              Go Home
-            </Button>
-          </div>
-        </Card>
-      </PageContainer>
-    );
-  }
-
-  // Workspace scope: subject must belong to active track + exam profile
-  if (subjectId && subjectId !== '' && !learningScope.subjectIds.has(subjectId as SubjectId)) {
-    return (
-      <PageContainer>
-        <div className="flex items-center gap-2 mb-4"><BackButton fallbackToHome /><Breadcrumbs /></div>
-        <Card className="p-8">
-          <EmptyState
-            title="Subject outside active workspace"
-            message="This quiz targets a subject that is not in your current track or exam profile. Switch workspace or choose another subject."
-            icon={<AlertTriangle className="w-12 h-12" />}
-          />
-          <div className="flex justify-center mt-4">
-            <Button variant="secondary" onClick={() => navigate({ screen: 'practice', parent: null })}>
-              Back to Practice
-            </Button>
-          </div>
-        </Card>
-      </PageContainer>
-    );
-  }
-
-  // Topic mode without subjectId still must resolve inside workspace (selector fail-closed; UI message)
-  if (mode === 'topic' && topicId) {
-    const scopedTopic = sd.getTopicById(topicId);
-    if (!scopedTopic) {
-      return (
-        <PageContainer>
-          <div className="flex items-center gap-2 mb-4"><BackButton fallbackToHome /><Breadcrumbs /></div>
-          <Card className="p-8">
-            <EmptyState
-              title="Topic outside active workspace"
-              message="This topic is not available in your current track or exam profile."
-              icon={<AlertTriangle className="w-12 h-12" />}
-            />
-            <div className="flex justify-center mt-4">
-              <Button variant="secondary" onClick={() => navigate({ screen: 'practice', parent: null })}>
-                Back to Practice
-              </Button>
-            </div>
-          </Card>
-        </PageContainer>
-      );
-    }
   }
 
   if (resumeOffer) {
@@ -1077,19 +922,19 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
   const timerUrgent = typeof timeLimit === 'number' && displaySeconds <= 60;
 
   return (
-    <PageContainer width="focused">
-      {/* Compact focus header */}
+    <PageContainer>
+      {/* Top bar */}
       <div className="mb-4">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-1 min-w-0">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleExit}
-              className="flex items-center justify-center w-10 h-10 rounded-btn text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
-              aria-label="Exit quiz"
+              className="flex items-center justify-center w-11 h-11 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
+              aria-label="Go back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <span className="text-sm font-medium text-slate-700 truncate hidden sm:inline">Quiz</span>
+            <Breadcrumbs />
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -1386,15 +1231,6 @@ export function QuizScreen({ mode, topicId, topicIds, scope, subjectId, count, d
   );
 }
 
-function ResultMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-btn bg-slate-50 px-2.5 py-2">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="text-base font-semibold font-mono tabular-nums text-slate-900 mt-0.5">{value}</p>
-    </div>
-  );
-}
-
 function QuizResults({
   results,
   mode,
@@ -1448,8 +1284,6 @@ function QuizResults({
   }, [results.answers, results.questions, reviewFilter]);
   const wrongCount = results.answers.filter((a) => !a.correct).length;
   const correctCount = results.answers.filter((a) => a.correct).length;
-  const answeredCount = results.answers.filter((a) => a.selectedIndices.length > 0).length;
-  const unansweredCount = Math.max(0, results.total - answeredCount);
 
   const modeLabel =
     mode === 'topic'
@@ -1466,17 +1300,14 @@ function QuizResults({
   const doneLabel = 'Done';
 
   return (
-    <PageContainer width="reading">
-      <div className="flex items-center justify-between mb-5">
-        <div>
-          <p className="text-xs font-medium text-slate-500">{modeLabel}</p>
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Results</h1>
-        </div>
+    <PageContainer>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-xl sm:text-2xl sm:text-3xl font-bold text-slate-900">Quiz Complete!</h1>
         <HomeButton />
       </div>
 
-      {/* Score summary */}
-      <Card className="p-5 sm:p-6 mb-4">
+      {/* Score card */}
+      <Card className="p-6 mb-4 text-center">
         <p className="text-slate-500 text-sm font-medium mb-2">{modeLabel}</p>
         <div className="relative inline-flex items-center justify-center mb-3">
           <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
@@ -1500,13 +1331,7 @@ function QuizResults({
         <p className="text-slate-700 font-semibold text-lg">
           <span className="font-mono tabular-nums">{results.score}/{results.total}</span> correct
         </p>
-        <p className="text-slate-500 text-sm mt-1"><span className="font-mono tabular-nums">{wrongCount}</span> incorrect</p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-5 pt-4 border-t border-slate-100">
-          <ResultMetric label="Answered" value={answeredCount} />
-          <ResultMetric label="Correct" value={correctCount} />
-          <ResultMetric label="Incorrect" value={wrongCount} />
-          <ResultMetric label="Unanswered" value={unansweredCount} />
-        </div>
+        <p className="text-slate-500 text-sm mt-1"><span className="font-mono tabular-nums">{results.total - results.score}</span> incorrect</p>
       </Card>
 
       {/* Performance breakdown */}
@@ -1618,9 +1443,9 @@ function QuizResults({
       )}
 
       {weakTopics.length === 0 && pct >= 75 && (
-        <Card className="p-4 mb-4 border-l-4 border-l-brand-500 bg-brand-50/50">
+        <Card className="p-4 mb-4 border-l-4 border-l-violet-500 bg-violet-50/50">
           <div className="flex items-center gap-2">
-            <Dumbbell className="w-5 h-5 text-brand-600" />
+            <Dumbbell className="w-5 h-5 text-violet-600" />
             <p className="text-slate-900 text-sm font-medium">Great work! Try Challenge mode for harder questions.</p>
           </div>
         </Card>

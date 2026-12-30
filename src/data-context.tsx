@@ -1,10 +1,6 @@
-import { createContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react';
-import type { AppData, Question, DifficultyFilter, PracticeMode, SubjectId, TrackMembershipState } from '@/types';
-import { emptyTrackMembership, normalizeTrackMembership, setActiveExamProfile as setActiveExamProfilePure, leaveTrack as leaveTrackPure } from '@/lib/track-membership';
-import { withEnrollAndFocus, withFocusTrack } from '@/lib/track-focus';
-import { isTrackId, type TrackId } from '@/data/tracks';
-import { loadData, saveData, markTopicStudied, recordQuizResult, setLastOpenedTopic, resetData, flushPendingSave } from '@/lib/storage';
-import { STORAGE_KEYS } from '@/lib/constants';
+import { createContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import type { AppData, Question, DifficultyFilter, PracticeMode, SubjectId } from '@/types';
+import { loadData, saveData, markTopicStudied, recordQuizResult, setLastOpenedTopic, resetData } from '@/lib/storage';
 import { sections } from '@/data/sections';
 import { topics } from '@/data/topics';
 
@@ -15,24 +11,12 @@ export interface DataContextValue {
   setLastTopic: (topicId: string) => void;
   reset: () => void;
   resetSubjects: (subjectIds: SubjectId[]) => void;
-  /** Explicit track enrollment; sets track active on success */
-  enrollInTrack: (trackId: TrackId) => { ok: boolean; reason?: string };
-  /** Switch active focus among enrolled tracks only */
-  setActiveEnrolledTrack: (trackId: TrackId | null) => { ok: boolean; reason?: string };
-  /** Set exam/post profile within an enrolled track (null = general track scope) */
-  setExamProfile: (trackId: TrackId, examId: string | null) => { ok: boolean; reason?: string };
-  /** Leave a track (unenroll). Progress is kept. */
-  leaveEnrolledTrack: (trackId: TrackId) => { ok: boolean; reason?: string };
-  trackMembership: TrackMembershipState;
 }
 
 export const DataContext = createContext<DataContextValue | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(() => loadData());
-  const dataRef = useRef(data);
-  dataRef.current = data;
-
   const isFirst = useState(() => ({ current: true }))[0];
 
   // Persist outside setState updaters (StrictMode-safe: one effect per committed data)
@@ -43,28 +27,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
     saveData(data);
   }, [data, isFirst]);
-
-  // Multi-tab: another tab wrote or cleared AppData — converge
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEYS.appData) return;
-      try {
-        // null newValue = reset/cleared in another tab
-        const next = loadData();
-        setData(next);
-        dataRef.current = next;
-        if (e.newValue == null) {
-          try {
-            window.dispatchEvent(new CustomEvent('examprep-subject-selection-reset'));
-          } catch { /* ignore */ }
-        }
-      } catch {
-        /* ignore */
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
 
   const markStudied = useCallback((topicId: string) => {
     setData((prev) => markTopicStudied(prev, topicId));
@@ -80,64 +42,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback(() => {
     resetData();
-    const fresh = loadData();
-    setData(fresh);
-    dataRef.current = fresh;
-    try {
-      window.dispatchEvent(new CustomEvent('examprep-subject-selection-reset'));
-    } catch { /* ignore */ }
+    setData(loadData());
   }, []);
-
-  /**
-   * Membership mutations: compute pure next state from dataRef, apply, then flush persistence.
-   * Success means accepted in memory AND write succeeded (or nothing pending).
-   */
-  const enrollInTrack = useCallback((trackId: TrackId) => {
-    const r = withEnrollAndFocus(dataRef.current, trackId);
-    if (!r.ok) return { ok: false as const, reason: r.reason };
-    setData(r.data);
-    dataRef.current = r.data;
-    saveData(r.data);
-    if (!flushPendingSave()) return { ok: false as const, reason: 'persist-failed' };
-    return { ok: true as const };
-  }, []);
-
-  const setActiveEnrolledTrack = useCallback((trackId: TrackId | null) => {
-    const r = withFocusTrack(dataRef.current, trackId);
-    if (!r.ok) return { ok: false as const, reason: r.reason };
-    setData(r.data);
-    dataRef.current = r.data;
-    saveData(r.data);
-    if (!flushPendingSave()) return { ok: false as const, reason: 'persist-failed' };
-    return { ok: true as const };
-  }, []);
-
-  const leaveEnrolledTrack = useCallback((trackId: TrackId) => {
-    const mem = normalizeTrackMembership(dataRef.current.trackMembership ?? emptyTrackMembership());
-    const r = leaveTrackPure(mem, trackId);
-    if (!r.ok) return { ok: false as const, reason: r.reason };
-    const next = { ...dataRef.current, trackMembership: r.state };
-    setData(next);
-    dataRef.current = next;
-    saveData(next);
-    if (!flushPendingSave()) return { ok: false as const, reason: 'persist-failed' };
-    return { ok: true as const };
-  }, []);
-
-  const setExamProfile = useCallback((trackId: TrackId, examId: string | null) => {
-    const mem = normalizeTrackMembership(dataRef.current.trackMembership ?? emptyTrackMembership());
-    const r = setActiveExamProfilePure(mem, trackId, examId);
-    if (!r.ok) return { ok: false as const, reason: r.reason };
-    const next = { ...dataRef.current, trackMembership: r.state };
-    setData(next);
-    dataRef.current = next;
-    saveData(next);
-    if (!flushPendingSave()) return { ok: false as const, reason: 'persist-failed' };
-    return { ok: true as const };
-  }, []);
-
-  const trackMembership = normalizeTrackMembership(data.trackMembership ?? emptyTrackMembership());
-
 
   const resetSubjects = useCallback((subjectIds: SubjectId[]) => {
     setData((prev) => {
@@ -169,13 +75,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
           Object.entries(prev.revisionDates).filter(([tid]) => !subjectTopicIds.has(tid))
         ),
         lastOpenedTopic: subjectTopicIds.has(prev.lastOpenedTopic) ? '' : prev.lastOpenedTopic,
-        trackMembership: prev.trackMembership,
       };
     });
   }, []);
 
   return (
-    <DataContext.Provider value={{ data, markStudied, recordQuiz, setLastTopic, reset, resetSubjects, enrollInTrack, setActiveEnrolledTrack, setExamProfile, leaveEnrolledTrack, trackMembership }}>
+    <DataContext.Provider value={{ data, markStudied, recordQuiz, setLastTopic, reset, resetSubjects }}>
       {children}
     </DataContext.Provider>
   );

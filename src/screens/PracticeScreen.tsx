@@ -10,7 +10,7 @@ import { subjectMap, subjects } from '@/data/subjects';
 import { topicsBySection } from '@/data/topics';
 import { questionsByTopic } from '@/data/questions';
 import { SectionBadge } from '@/components/subject/SubjectBadge';
-import { PageContainer, Card, EmptyState, PurposeLine, LoadingSpinner, Button, ScreenHeader, SectionLabel } from '@/components/ui';
+import { PageContainer, Card, EmptyState, PurposeLine, LoadingSpinner, Button } from '@/components/ui';
 
 import type { SubjectId } from '@/types';
 import { getTopicStatusFromProgress } from '@/lib/constants';
@@ -155,10 +155,7 @@ export function PracticeScreen({ mode: initialMode }: { mode?: 'topic' | 'quick'
         </div>
 
         <div className="mb-4">
-          <p className="text-xs text-slate-500 mb-2">
-          &quot;All subjects&quot; means every subject in your active track (and exam profile), not other tracks.
-        </p>
-        <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption={false} compact />
+          <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption={false} compact />
         </div>
 
         {focusSections.length === 0 ? (
@@ -275,22 +272,19 @@ export function PracticeScreen({ mode: initialMode }: { mode?: 'topic' | 'quick'
   if (questionsLoading) return <PageContainer><LoadingSpinner label="Loading questions…" /></PageContainer>;
 
   return (
-    <PageContainer width="wide">
-      <ScreenHeader
-        title="Practice"
-        subtitle="Choose a mode, set scope, then start. One primary action per mode."
-      />
+    <PageContainer>
+      <div className="mb-2">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900">Practice</h1>
+      </div>
       <PurposeLine>Test yourself deliberately. Five paths, one clear goal.</PurposeLine>
 
-      <SectionLabel>Scope</SectionLabel>
-      <div className="mb-5">
+      <div className="mb-4">
         <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption />
-        <p className="text-slate-500 text-sm mt-2">
-          {totalAvailable} question{totalAvailable !== 1 ? 's' : ''} available in this scope
-        </p>
       </div>
 
-      <SectionLabel>Mode</SectionLabel>
+      <p className="text-slate-500 text-sm font-medium mb-3 sm:mb-6">
+        {totalAvailable} question{totalAvailable !== 1 ? 's' : ''} available
+      </p>
 
       {activeSubject !== 'all' && !hasContent ? (
         <Card className="p-8">
@@ -380,8 +374,8 @@ export function PracticeScreen({ mode: initialMode }: { mode?: 'topic' | 'quick'
 
             {/* Challenge Mode */}
             <ExpandableModeCard
-              icon={<Dumbbell className="w-5 h-5" aria-hidden />}
-              iconBg="bg-warning-100 text-warning-700"
+              icon={<Dumbbell className="w-5 h-5" />}
+              iconBg="bg-violet-100 text-violet-600"
               title="Challenge Mode"
               description={challengeDisabled ? `No ${prefs.challengeDifficulty} questions available` : `All ${prefs.challengeDifficulty} questions`}
               bestFor="advanced learners"
@@ -529,7 +523,7 @@ function SimpleModeCard({ icon, iconBg, title, description, bestFor, onClick, di
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-full flex items-start gap-2.5 sm:gap-4 p-3.5 sm:p-5 rounded-card bg-white border border-slate-200 hover:border-slate-300 hover:shadow-card-hover transition-all text-left disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+      className="w-full flex items-start gap-2.5 sm:gap-4 p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-card-hover transition-all text-left disabled:opacity-60 disabled:cursor-not-allowed"
     >
       <div className={`w-12 h-12 rounded-btn ${iconBg} flex items-center justify-center shrink-0`}>
         {icon}
@@ -559,13 +553,11 @@ function ExpandableModeCard({ icon, iconBg, title, description, bestFor, expande
   children: React.ReactNode;
 }) {
   return (
-    <div className={`rounded-card bg-white border transition-all ${expanded ? 'border-slate-300 shadow-card' : 'border-slate-200 hover:border-slate-300 hover:shadow-card-hover'} ${disabled ? 'opacity-60' : ''}`}>
+    <div className={`rounded-2xl bg-white border transition-all ${expanded ? 'border-slate-300 shadow-card' : 'border-slate-200 hover:border-slate-300 hover:shadow-card-hover'} ${disabled ? 'opacity-60' : ''}`}>
       <button
         onClick={onToggle}
         disabled={disabled}
-        aria-expanded={expanded}
-        aria-controls={`practice-options-${title.toLowerCase().replace(/\s+/g, '-')}`}
-        className="w-full flex items-start gap-2.5 sm:gap-4 p-3.5 sm:p-5 text-left disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
+        className="w-full flex items-start gap-2.5 sm:gap-4 p-3.5 sm:p-5 text-left disabled:cursor-not-allowed"
       >
         <div className={`w-12 h-12 rounded-btn ${iconBg} flex items-center justify-center shrink-0`}>
           {icon}
@@ -581,7 +573,7 @@ function ExpandableModeCard({ icon, iconBg, title, description, bestFor, expande
       </button>
 
       {expanded && !disabled && (
-        <div id={`practice-options-${title.toLowerCase().replace(/\s+/g, '-')}`} className="px-5 pb-5">
+        <div className="px-5 pb-5">
           <div className="border-t border-slate-100 pt-4">
             {children}
             <button

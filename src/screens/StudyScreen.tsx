@@ -5,14 +5,12 @@ import { useSubjectData } from '@/hooks/useSubjectData';
 import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { SubjectSelector, type SubjectFilterValue } from '@/components/subject/SubjectSelector';
 import { useData } from '@/hooks/useData';
-import { subjects, subjectMap } from '@/data/subjects';
-import { subjectsForScope } from '@/lib/track-scope';
-import { isTrackId } from '@/data/tracks';
+import { subjects, subjectMap, subjectsByTrack } from '@/data/subjects';
 import { topicsBySection, getTopic, topicsBySubject } from '@/data/topics';
 import { sectionMap, sections } from '@/data/sections';
 import { SectionBadge } from '@/components/SectionBadge';
 import { getSubjectColor } from '@/data/subject-colors';
-import { PageContainer, Card, EmptyState, ProgressBar, ActionCard, TopicStatusIcon, LoadingSpinner, Button, ScreenHeader } from '@/components/ui';
+import { PageContainer, Card, EmptyState, ProgressBar, ActionCard, PurposeLine, TopicStatusIcon, LoadingSpinner, Button } from '@/components/ui';
 import { MathText } from '@/components/MathText';
 import { BackButton, Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { getTopicAsync } from '@/data/topics';
@@ -28,7 +26,7 @@ export function StudyScreen() {
   const { navigate } = useRouter();
   const sd = useSubjectData();
   const { getActiveSubject, setActiveSubjectForScreen, activeTrack } = useSubjectSelection();
-  const { data, trackMembership } = useData();
+  const { data } = useData();
 
   const activeSubject = getActiveSubject('learn');
   const isAllSubjects = activeSubject === 'all';
@@ -74,15 +72,14 @@ export function StudyScreen() {
 
   // All subjects view
   if (isAllSubjects) {
-    const examId = isTrackId(activeTrack) ? (trackMembership.enrollments[activeTrack]?.activeExamId ?? null) : null;
-    const trackSubjects = isTrackId(activeTrack) ? subjectsForScope({ trackId: activeTrack, examId }) : [];
+    const trackSubjects = subjectsByTrack(activeTrack);
     const subjectsWithContent = trackSubjects.filter((s) => sd.topicsFor(s.id as SubjectId).length > 0);
     return (
-      <PageContainer width="wide">
-        <ScreenHeader
-          title="Learn"
-          subtitle="Read new material or revisit what you've seen."
-        />
+      <PageContainer>
+        <div className="mb-2">
+          <h1 className="text-xl sm:text-3xl font-bold text-slate-900 leading-tight">Learn</h1>
+        </div>
+        <PurposeLine>Read new material or revisit what you've seen.</PurposeLine>
         <div className="mb-3 sm:mb-6">
           <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption />
         </div>
@@ -99,7 +96,7 @@ export function StudyScreen() {
                     {Icon && <Icon className={`w-6 h-6 ${color.text}`} />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`font-semibold text-sm sm:text-base leading-snug ${color.text}`}>{subject.title}</p>
+                    <p className={`font-semibold text-sm sm:text-base truncate ${color.text}`}>{subject.title}</p>
                     <div className="flex items-center gap-3 mt-1">
                       <span className="text-slate-500 text-xs">{topics.length} topics</span>
                       <span className={`text-xs font-medium ${color.text}`}>{studied}/{topics.length} studied</span>
@@ -117,11 +114,11 @@ export function StudyScreen() {
   }
 
   return (
-    <PageContainer width="wide">
-      <ScreenHeader
-        title="Learn"
-        subtitle="Read new material or revisit what you've seen."
-      />
+    <PageContainer>
+      <div className="mb-2">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900 leading-tight">Learn</h1>
+      </div>
+      <PurposeLine>Read new material or revisit what you've seen.</PurposeLine>
 
       <div className="mb-3 sm:mb-6">
         <SubjectSelector value={activeSubject} onChange={handleSubjectChange} showAllOption />
@@ -154,23 +151,33 @@ export function StudyScreen() {
             );
           })()}
 
-          {/* Pakistan Climate — contextual link, not a hero banner */}
+          {/* Featured links */}
           {subjectId === 'meteo-climatology' && (
-            <ActionCard className="mb-3 sm:mb-6" borderColorClass="border-l-sky-500">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center shrink-0">
-                  <MapIcon className="w-5 h-5 text-sky-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-slate-900 text-sm">Pakistan Climate</p>
-                  <p className="text-slate-500 text-xs">7 topics covering climate zones, monsoon patterns, and climate change</p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => navigate({ screen: 'section', sectionId: 'METEO-09' })} className="shrink-0">
-                  Open
-                </Button>
+            <button
+              onClick={() => navigate({ screen: 'section', sectionId: 'METEO-09' })}
+              className="w-full flex items-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-sky-500 to-sky-600 text-white hover:from-sky-600 hover:to-sky-700 transition-colors text-left mb-4"
+            >
+              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><MapIcon className="w-6 h-6 text-white" /></div>
+              <div className="flex-1">
+                <p className="font-semibold text-lg">Pakistan Climate</p>
+                <p className="text-sky-100 text-sm">7 topics covering climate zones, monsoon patterns, and climate change</p>
               </div>
-            </ActionCard>
+              <ChevronRight className="w-5 h-5 text-white/70 shrink-0" />
+            </button>
           )}
+
+          <div className={`grid gap-2 sm:gap-3 mb-3 sm:mb-6 ${subjectId === 'meteo-climatology' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <button onClick={() => navigate({ screen: 'formulas' })} className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 transition-colors text-left">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Calculator className="w-5 h-5 text-slate-700" /></div>
+              <div className="min-w-0"><p className="font-semibold text-slate-900 text-sm">Formula Vault</p><p className="text-slate-500 text-xs">All formulas in {subjectTitle}</p></div>
+            </button>
+            {subjectId === 'meteo-climatology' && (
+              <button onClick={() => navigate({ screen: 'cloud-atlas' })} className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 transition-colors text-left">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Cloud className="w-5 h-5 text-slate-700" /></div>
+                <div className="min-w-0"><p className="font-semibold text-slate-900 text-sm">Cloud Atlas</p><p className="text-slate-500 text-xs">10 cloud genera</p></div>
+              </button>
+            )}
+          </div>
 
           {/* Sections accordion */}
           <Card className="p-3.5 sm:p-5 mb-3 sm:mb-6">
@@ -196,7 +203,7 @@ export function StudyScreen() {
                     >
                       <SectionBadge section={section} />
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-slate-900 text-sm leading-snug">{section.title}</p>
+                        <p className="font-medium text-slate-900 text-sm truncate">{section.title}</p>
                         <p className="text-slate-500 text-xs mt-0.5">{section.topicCount} topics · {studiedInSection} studied · {masteredInSection} mastered</p>
                       </div>
                       {isExpanded ? <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" /> : <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />}
@@ -215,7 +222,7 @@ export function StudyScreen() {
                               className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-50 transition-colors text-left"
                             >
                               <TopicStatusIcon status={status} />
-                              <span className="text-slate-700 text-sm font-medium leading-snug flex-1">{topic.title}</span>
+                              <span className="text-slate-700 text-sm font-medium truncate flex-1">{topic.title}</span>
                               {topic.postRestriction === 'bs17' && (
                                 <span className="text-xs font-medium px-2 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-200 shrink-0">BS-17</span>
                               )}
@@ -230,23 +237,6 @@ export function StudyScreen() {
               })}
             </div>
           </Card>
-
-          {/* Secondary tools */}
-          <div className="mb-3 sm:mb-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Tools</p>
-            <div className={`grid gap-2 sm:gap-3 ${subjectId === 'meteo-climatology' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
-              <button onClick={() => navigate({ screen: 'formulas' })} className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 transition-colors text-left">
-                <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Calculator className="w-5 h-5 text-slate-700" /></div>
-                <div className="min-w-0"><p className="font-semibold text-slate-900 text-sm">Formula Vault</p><p className="text-slate-500 text-xs">All formulas in {subjectTitle}</p></div>
-              </button>
-              {subjectId === 'meteo-climatology' && (
-                <button onClick={() => navigate({ screen: 'cloud-atlas' })} className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 transition-colors text-left">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Cloud className="w-5 h-5 text-slate-700" /></div>
-                  <div className="min-w-0"><p className="font-semibold text-slate-900 text-sm">Cloud Atlas</p><p className="text-slate-500 text-xs">10 cloud genera</p></div>
-                </button>
-              )}
-            </div>
-          </div>
 
           {/* Stats footer */}
           <p className="text-slate-500 text-sm text-center">
@@ -281,12 +271,12 @@ export function SectionScreen({ sectionId }: { sectionId: string }) {
   return (
     <PageContainer>
       <div className="flex items-center gap-2 mb-4"><BackButton /><Breadcrumbs /></div>
-      <div className="mb-5 sm:mb-8">
+      <div className="mb-3 sm:mb-6">
         <div className="flex items-center gap-2 mb-1">
           <SectionBadge section={section} />
         </div>
-        <h1 className="text-2xl sm:text-[1.75rem] font-semibold text-slate-900 tracking-tight leading-tight">{section.title}</h1>
-        <p className="text-slate-600 mt-1 text-sm sm:text-[0.9375rem]">{section.topicCount} topics</p>
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900 leading-tight">{section.title}</h1>
+        <p className="text-slate-500 mt-1">{section.topicCount} topics</p>
       </div>
       <div className="space-y-2">
         {sectionTopics.map((topic) => {
@@ -298,7 +288,7 @@ export function SectionScreen({ sectionId }: { sectionId: string }) {
               <button onClick={() => navigate({ screen: 'topic', topicId: topic.id })} className="w-full flex items-center gap-3 p-4 hover:bg-slate-50 transition-colors text-left rounded-2xl">
                 <span className="text-slate-400 text-xs font-bold w-6 shrink-0">{topic.order}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-slate-900 text-sm sm:text-base leading-snug">{topic.title}</p>
+                  <p className="font-medium text-slate-900 text-sm sm:text-base truncate">{topic.title}</p>
                   {topic.content ? <span className="text-success-600 text-xs font-medium">Content available</span> : <span className="text-slate-400 text-xs">Content coming soon</span>}
                 </div>
                 <TopicStatusIcon status={status} />
@@ -424,31 +414,28 @@ export function TopicScreen({ topicId }: { topicId: string }) {
   }
 
   return (
-    <PageContainer width="reading">
+    <PageContainer>
       <div className="flex items-center gap-2 mb-4"><BackButton /><Breadcrumbs /></div>
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-3 sm:mb-6">
         <span className="text-xs font-bold text-sky-600 bg-sky-100 px-2 py-0.5 rounded">Section {topic.sectionId} · Topic {topic.order}</span>
         <h1 className="text-xl sm:text-3xl font-bold text-slate-900 leading-tight mt-2">{topic.title}</h1>
         {isStudied && <span className="inline-flex items-center gap-1 text-success-600 text-sm font-medium mt-2"><BookOpen className="w-4 h-4" /> Studied</span>}
       </div>
-      <article className="space-y-6 sm:space-y-8">
+      <div className="space-y-3 sm:space-y-4">
         {topic.definition && (
-          <section>
-            <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-sky-700 mb-2">Definition</h3>
-            <p className="text-slate-800 text-base sm:text-lg leading-relaxed"><MathText text={topic.definition} /></p>
-          </section>
+          <Card className="p-3.5 sm:p-5 border-l-4 border-l-sky-500">
+            <div className="flex items-center gap-2 mb-2"><BookOpen className="w-4 h-4 text-sky-500" /><h3 className="font-semibold text-slate-900 text-sm uppercase tracking-wide">Definition</h3></div>
+            <p className="text-slate-700 text-base leading-relaxed"><MathText text={topic.definition} /></p>
+          </Card>
         )}
         {topic.keyFacts && topic.keyFacts.length > 0 && (
-          <section>
-            <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-slate-500 mb-3">Key Facts</h3>
-            <ul className="space-y-2">{topic.keyFacts.map((fact, i) => <li key={i} className="flex items-start gap-2.5 text-slate-700 text-sm sm:text-base leading-relaxed"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 mt-2 shrink-0" /><MathText text={fact} /></li>)}</ul>
-          </section>
+          <Card className="p-3.5 sm:p-5">
+            <h3 className="font-semibold text-slate-900 text-sm uppercase tracking-wide mb-3">Key Facts</h3>
+            <ul className="space-y-2">{topic.keyFacts.map((fact, i) => <li key={i} className="flex items-start gap-2 text-slate-700 text-sm leading-relaxed"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 mt-2 shrink-0" /><MathText text={fact} /></li>)}</ul>
+          </Card>
         )}
         {topic.explanationSections && topic.explanationSections.map((sec, i) => (
-          <section key={i}>
-            <h3 className="font-semibold text-slate-900 text-base sm:text-lg mb-2">{sec.heading}</h3>
-            <p className="text-slate-700 text-sm sm:text-base leading-relaxed"><MathText text={sec.body} /></p>
-          </section>
+          <Card key={i} className="p-5"><h3 className="font-semibold text-slate-900 mb-2">{sec.heading}</h3><p className="text-slate-700 text-base leading-relaxed"><MathText text={sec.body} /></p></Card>
         ))}
         {topic.subtopics && topic.subtopics.length > 0 && (
           <SubtopicsBlock subtopics={topic.subtopics} expandedGroups={expandedSubtopics} onToggleGroup={toggleSet(setExpandedSubtopics)} />
@@ -617,8 +604,8 @@ export function TopicScreen({ topicId }: { topicId: string }) {
           );
         })()}
         {topic.limitCases && topic.limitCases.length > 0 && (
-          <section>
-            <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-slate-500 mb-3">Limit cases</h3>
+          <Card className="p-3.5 sm:p-5">
+            <h3 className="font-semibold text-slate-900 text-sm uppercase tracking-wide mb-3">Limit cases</h3>
             <ul className="space-y-2 sm:space-y-3">
               {topic.limitCases.map((lc, i) => {
                 if (lc.condition) {
@@ -640,7 +627,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
                 );
               })}
             </ul>
-          </section>
+          </Card>
         )}
         {topic.misconceptionRemediation && topic.misconceptionRemediation.length > 0 && (
           <Card className="p-3.5 sm:p-5 border-l-4 border-l-amber-500 bg-amber-50/40">
@@ -788,7 +775,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
             </div>
           );
         })()}
-      </article>
+      </div>
       <AiTutorChat
         topicId={topic.id}
         topicTitle={topic.title}

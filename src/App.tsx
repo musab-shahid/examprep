@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { RouterProvider, useRouter, routeLabel, type Route } from '@/router';
 import { DataProvider } from '@/data-context';
-import { useData } from '@/hooks/useData';
 import { SubjectSelectionProvider, useSubjectSelection, type StageScreen } from '@/contexts/subject-selection-context';
 import { Sidebar, MobileNav } from '@/components/layout/Navigation';
 import { Header } from '@/components/layout/Header';
@@ -18,10 +17,6 @@ import { SearchScreen } from '@/screens/SearchScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { HatLandingScreen } from '@/screens/hat/HatLandingScreen';
 import { FpscLandingScreen } from '@/screens/fpsc/FpscLandingScreen';
-import { TrackOverviewScreen } from '@/screens/TrackOverviewScreen';
-import { EnrollmentRequired } from '@/components/track/EnrollmentRequired';
-import { TopicAccessGate, SectionAccessGate } from '@/components/track/ResourceAccessGate';
-import { isTrackId, getTrackDefinition, getExamProfile } from '@/data/tracks';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
@@ -38,30 +33,22 @@ function ScreenRouter() {
     case 'home':
       return <DashboardScreen />;
     case 'learn':
-      return <EnrollmentRequired><StudyScreen /></EnrollmentRequired>;
+      return <StudyScreen />;
     case 'section':
-      return (
-        <SectionAccessGate sectionId={route.sectionId}>
-          <SectionScreen sectionId={route.sectionId} />
-        </SectionAccessGate>
-      );
+      return <SectionScreen sectionId={route.sectionId} />;
     case 'topic':
-      return (
-        <TopicAccessGate topicId={route.topicId}>
-          <TopicScreen topicId={route.topicId} />
-        </TopicAccessGate>
-      );
+      return <TopicScreen topicId={route.topicId} />;
     case 'formulas':
-      return <EnrollmentRequired><FormulaVaultScreen /></EnrollmentRequired>;
+      return <FormulaVaultScreen />;
     case 'flashcards':
-      return <EnrollmentRequired><FlashcardsScreen topicId={route.topicId} /></EnrollmentRequired>;
+      return <FlashcardsScreen topicId={route.topicId} />;
     case 'cloud-atlas':
       return <CloudAtlasScreen />;
     case 'practice':
-      return <EnrollmentRequired><PracticeScreen mode={route.mode} /></EnrollmentRequired>;
+      return <PracticeScreen mode={route.mode} />;
     case 'quiz':
       return (
-        <EnrollmentRequired><QuizScreen
+        <QuizScreen
           mode={route.mode}
           topicId={route.topicId}
           topicIds={route.topicIds}
@@ -71,27 +58,20 @@ function ScreenRouter() {
           difficulty={route.difficulty}
           timeLimit={route.timeLimit}
           wrongPool={route.wrongPool}
-        /></EnrollmentRequired>
+        />
       );
     case 'review':
-      return <EnrollmentRequired><RevisionScreen /></EnrollmentRequired>;
+      return <RevisionScreen />;
     case 'progress':
-      return <EnrollmentRequired><ProgressScreen /></EnrollmentRequired>;
+      return <ProgressScreen />;
     case 'search':
-      return <EnrollmentRequired><SearchScreen /></EnrollmentRequired>;
+      return <SearchScreen />;
     case 'settings':
       return <SettingsScreen />;
     case 'hat':
       return <HatLandingScreen />;
     case 'fpsc':
       return <FpscLandingScreen />;
-    case 'track': {
-      if (!isTrackId(route.trackId)) return <DashboardScreen />;
-      const def = getTrackDefinition(route.trackId);
-      if (def.landingVariant === 'hat') return <HatLandingScreen />;
-      if (def.landingVariant === 'fpsc') return <FpscLandingScreen />;
-      return <TrackOverviewScreen trackId={route.trackId} />;
-    }
     default:
       return <DashboardScreen />;
   }
@@ -142,33 +122,14 @@ function getHeaderTitle(route: Route): { title: string; subtitle?: string } {
 function AppContent() {
   const { route } = useRouter();
   const { getActiveSubject } = useSubjectSelection();
-  const { trackMembership } = useData();
   const { title, subtitle } = getHeaderTitle(route);
   const showHeader = route.screen !== 'quiz';
 
-  // Workspace chrome: active track (+ exam profile) for enrolled learners
-  const focusId = trackMembership.activeTrackId;
-  const focusDef = focusId && isTrackId(focusId) ? getTrackDefinition(focusId) : null;
-  const focusExam = focusId && isTrackId(focusId)
-    ? (trackMembership.enrollments[focusId]?.activeExamId ?? null)
-    : null;
-  const focusProfile = focusId && isTrackId(focusId) && focusExam
-    ? getExamProfile(focusId, focusExam)
-    : null;
-  const workspaceLabel = focusDef
-    ? `${focusDef.shortTitle}${focusProfile ? ` · ${focusProfile.shortLabel ?? focusProfile.title}` : ''}`
-    : null;
-
-  // Subject context on stage screens; always prefix with workspace when enrolled
+  // Subject context on stage screens
   let finalSubtitle = subtitle;
   if ((STAGE_SCREENS as readonly string[]).includes(route.screen)) {
     const subj = getActiveSubject(route.screen as StageScreen);
-    const subjLabel = subj === 'all' ? 'All Subjects' : subjectMap[subj]?.title ?? 'All Subjects';
-    finalSubtitle = workspaceLabel ? `${workspaceLabel} · ${subjLabel}` : subjLabel;
-  } else if (workspaceLabel && route.screen === 'home') {
-    finalSubtitle = workspaceLabel;
-  } else if (workspaceLabel && (route.screen === 'progress' || route.screen === 'review' || route.screen === 'search')) {
-    finalSubtitle = workspaceLabel;
+    finalSubtitle = subj === 'all' ? 'All Subjects' : subjectMap[subj]?.title ?? 'All Subjects';
   }
 
   // Keep browser tab title in sync
@@ -212,7 +173,7 @@ function AppContent() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--surface-page)]">
+    <div className="min-h-screen bg-pattern-topo">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-brand-500 focus:text-white focus:rounded-btn focus:text-sm focus:font-medium"
@@ -254,7 +215,7 @@ function AppContent() {
             screen={route.screen}
           />
         )}
-        <main id="main-content" className="pb-mobile-nav min-h-screen bg-[var(--surface-page)]" tabIndex={-1}>
+        <main id="main-content" className="pb-mobile-nav min-h-screen bg-pattern-topo" tabIndex={-1}>
           <ErrorBoundary>
               <ScreenRouter />
             </ErrorBoundary>

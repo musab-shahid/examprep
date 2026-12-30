@@ -7,14 +7,13 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
 import { getTopic } from '@/data/topics';
 import { resolveScreen } from './resolveScreen';
-import { routeToPath, pathToRoute, breadcrumbForRoute, shouldUseBrowserHistoryBack } from './paths';
-import { isTrackId } from '@/data/tracks';
+import { routeToPath, pathToRoute, breadcrumbForRoute } from './paths';
 
 import type { DifficultyFilter, PracticeMode, TimeLimitSetting } from '@/types';
 
 export type ScreenName =
   | 'home' | 'learn' | 'section' | 'topic' | 'formulas' | 'flashcards' | 'cloud-atlas'
-  | 'practice' | 'quiz' | 'review' | 'progress' | 'search' | 'settings' | 'hat' | 'fpsc' | 'track';
+  | 'practice' | 'quiz' | 'review' | 'progress' | 'search' | 'settings' | 'hat' | 'fpsc';
 
 export type Route =
   | { screen: 'home' }
@@ -31,8 +30,7 @@ export type Route =
   | { screen: 'search' }
   | { screen: 'settings' }
   | { screen: 'hat' }
-  | { screen: 'fpsc' }
-  | { screen: 'track'; trackId: string };
+  | { screen: 'fpsc' };
 
 export interface BreadcrumbItem {
   label: string;
@@ -59,7 +57,6 @@ interface NavigateOptions {
   timeLimit?: TimeLimitSetting;
   topicIds?: string[];
   wrongPool?: boolean;
-  trackId?: string;
 }
 
 interface RouterContext {
@@ -95,12 +92,6 @@ function buildRoute(options: NavigateOptions): Route {
     case 'settings': return { screen: 'settings' };
     case 'hat': return { screen: 'hat' };
     case 'fpsc': return { screen: 'fpsc' };
-    case 'track':
-      if (options.trackId && isTrackId(options.trackId)) {
-        return { screen: 'track', trackId: options.trackId };
-      }
-      // Unknown id → home; never silent FPSC
-      return { screen: 'home' };
     default: return { screen: 'home' };
   }
 }
@@ -125,16 +116,12 @@ export function routeLabel(route: Route): string {
     case 'settings': return 'Settings';
     case 'hat': return 'HAT Prep';
     case 'fpsc': return 'FPSC Exam';
-    case 'track':
-      return route.trackId === 'hat' ? 'HAT Prep' : route.trackId === 'fpsc' ? 'FPSC Exam' : 'Track';
     default: return 'Exam Prep';
   }
 }
 
 type HistoryPayload = {
   v: 1;
-  /** Marker: this entry was written by the SPA router */
-  spa: true;
   routeState: RouteState;
 };
 
@@ -162,23 +149,13 @@ function readHistoryRouteState(raw: unknown): RouteState | null {
   return s.routeState as RouteState;
 }
 
-function isSpaHistoryState(raw: unknown): boolean {
-  return !!(raw && typeof raw === 'object' && (raw as Partial<HistoryPayload>).spa === true
-    && (raw as Partial<HistoryPayload>).v === 1);
-}
-
-function pushRouteHistory(
-  routeState: RouteState,
-  mode: 'push' | 'replace',
-  spaDepthRef?: { current: number },
-) {
+function pushRouteHistory(routeState: RouteState, mode: 'push' | 'replace') {
   const path = routeToPath(routeState.route);
-  const payload: HistoryPayload = { v: 1, spa: true, routeState };
+  const payload: HistoryPayload = { v: 1, routeState };
   if (mode === 'replace') {
     window.history.replaceState(payload, '', path);
   } else if (window.location.pathname !== path) {
     window.history.pushState(payload, '', path);
-    if (spaDepthRef) spaDepthRef.current += 1;
   } else {
     // Same path (e.g. quiz param change) — still refresh state blob
     window.history.replaceState(payload, '', path);
@@ -201,7 +178,6 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   });
 
   const scrollStackRef = useRef<number[]>([]);
-  const spaDepthRef = useRef(0);
   const routeRef = useRef(currentRoute);
   routeRef.current = currentRoute;
 
@@ -219,7 +195,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   // Ensure history.state is populated on first paint (deep links)
   useEffect(() => {
     const path = routeToPath(routeRef.current.route);
-    const payload: HistoryPayload = { v: 1, spa: true, routeState: routeRef.current };
+    const payload: HistoryPayload = { v: 1, routeState: routeRef.current };
     if (window.location.pathname !== path) {
       window.history.replaceState(payload, '', path);
     } else if (!readHistoryRouteState(window.history.state)) {
@@ -247,7 +223,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     }
     const next: RouteState = { route, parent, breadcrumb };
     setCurrentRoute(next);
-    pushRouteHistory(next, 'push', spaDepthRef);
+    pushRouteHistory(next, 'push');
     window.scrollTo(0, 0);
   }, []);
 
@@ -255,16 +231,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const prev = routeRef.current;
     if (!prev.parent) return;
     const savedY = scrollStackRef.current.pop() ?? 0;
-    // Prefer browser history when this session pushed SPA entries — keeps Back/Forward coherent.
-    // Deep links / external referrers (spaDepth === 0): walk synthetic parent via replace (never leave the origin).
-    if (shouldUseBrowserHistoryBack(spaDepthRef.current)) {
-      spaDepthRef.current -= 1;
-      window.history.back();
-      requestAnimationFrame(() => window.scrollTo(0, savedY));
-      return;
-    }
+    // Always walk the in-app parent chain (safe on deep links — does not leave the origin).
+    // Browser Back still works via popstate + history.state.routeState.
     setCurrentRoute(prev.parent);
-    pushRouteHistory(prev.parent, 'replace', spaDepthRef);
+    pushRouteHistory(prev.parent, 'push');
     requestAnimationFrame(() => window.scrollTo(0, savedY));
   }, []);
 
@@ -301,7 +271,6 @@ export function screenDisplayName(screen: ScreenName | string): string {
     'settings': 'Settings',
     'hat': 'HAT Prep',
     'fpsc': 'FPSC Exam',
-    'track': 'Track',
   };
   return names[resolved] ?? resolved;
 }

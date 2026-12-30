@@ -1,11 +1,11 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import type { SubjectId } from '@/types';
-import { RotateCcw, ChevronLeft, ChevronRight, Eye, EyeOff, Shuffle, BookOpen } from 'lucide-react';
+import { Layers, RotateCcw, ChevronLeft, ChevronRight, Eye, EyeOff, Shuffle, BookOpen } from 'lucide-react';
 import { useRouter } from '@/router';
 import { useSubjectData } from '@/hooks/useSubjectData';
 import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { SubjectSelector, type SubjectFilterValue } from '@/components/subject/SubjectSelector';
-import { PageContainer, Card, Button, EmptyState, LoadingSpinner, ScreenHeader } from '@/components/ui';
+import { PageContainer, Card, Button, EmptyState, LoadingSpinner } from '@/components/ui';
 import { MathText } from '@/components/MathText';
 import {
   buildFlashcardsForTopics,
@@ -125,12 +125,21 @@ export function FlashcardsScreen({ topicId }: { topicId?: string }) {
   }
 
   return (
-    <PageContainer width="focused">
-      <ScreenHeader
-        title="Flashcards"
-        subtitle="Rapid recall for key facts, formulas, idioms, and common traps."
-        actions={!topicId ? <SubjectSelector value={activeSubject} onChange={onSubjectChange} compact /> : undefined}
-      />
+    <PageContainer>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
+            <Layers className="w-7 h-7 text-brand-500" />
+            Flashcards
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Rapid recall — key facts, formulas, idioms, and traps. Not a graded quiz.
+          </p>
+        </div>
+        {!topicId && (
+          <SubjectSelector value={activeSubject} onChange={onSubjectChange} compact />
+        )}
+      </div>
 
       {/* Kind filters */}
       <div className="flex flex-wrap gap-2 mb-4">
@@ -144,7 +153,7 @@ export function FlashcardsScreen({ topicId }: { topicId?: string }) {
               key={k}
               type="button"
               onClick={() => setKindFilter(k)}
-              className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                 active
                   ? 'bg-brand-500 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -240,13 +249,13 @@ export function FlashcardsScreen({ topicId }: { topicId?: string }) {
 
           <div className="flex flex-wrap gap-2 justify-between">
             <div className="flex gap-2">
-              <Button size="lg" variant="secondary" onClick={() => go(-1)} aria-label="Previous card">
+              <Button variant="secondary" onClick={() => go(-1)} aria-label="Previous card">
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <Button size="lg" variant="secondary" onClick={() => go(1)} aria-label="Next card">
+              <Button variant="secondary" onClick={() => go(1)} aria-label="Next card">
                 <ChevronRight className="w-4 h-4" />
               </Button>
-              <Button size="lg" variant="secondary" onClick={reshuffle} aria-label="Shuffle deck">
+              <Button variant="secondary" onClick={reshuffle} aria-label="Shuffle deck">
                 <Shuffle className="w-4 h-4" />
               </Button>
             </div>

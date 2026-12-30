@@ -37,11 +37,4 @@ describe('quiz signature', () => {
     const b = quizSignature({ ...base, topicIds: ['a', 'b'] });
     assert.notEqual(a, b);
   });
-
-  it('differs when examId changes', () => {
-    assert.equal(
-      signaturesMatch({ ...base, examId: null }, { ...base, examId: 'fpsc-met-bs17' }),
-      false,
-    );
-  });
 });

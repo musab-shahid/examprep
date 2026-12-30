@@ -90,7 +90,7 @@ export const topics: Topic[] = [
   keyFacts: [
     "Dry-air bulk: N₂ ≈ 78.08%, O₂ ≈ 20.95%, Ar ≈ 0.93%",
     "Water vapour: typically 0–4% by volume — highly variable and the most important gaseous greenhouse agent in many local atmospheric columns",
-    "CO₂ ≈ 425 ppm and rising by about 2 ppm per year",
+    "CO₂ ≈ 410–420 ppm and rising by about 2 ppm per year",
     "Ozone is a pollutant near the surface but a protective absorber of UV in the stratosphere",
     "Permanent gases stay well mixed up to great height; variable gases and aerosols do not behave like fixed percentages",
     "Aerosols act as cloud condensation nuclei and affect the radiation balance"
@@ -183,7 +183,7 @@ export const topics: Topic[] = [
     rows: [
       ["N₂, O₂, Ar", "Percent level (dry air)", "Nearly constant proportions", "Bulk composition"],
       ["Water vapour", "0–4% (variable)", "Changes with weather", "Latent heat; strong GHG"],
-      ["CO₂", "~425 ppm", "Well mixed; slowly rising", "Long-term climate forcing"],
+      ["CO₂", "~420 ppm", "Well mixed; slowly rising", "Long-term climate forcing"],
       ["O₃", "ppb–ppm by layer", "Surface vs stratosphere", "Pollutant vs UV shield"],
       ["Aerosols", "Trace mass", "Spatially patchy", "CCN; radiation"],
     ],
@@ -5121,7 +5121,7 @@ export const topics: Topic[] = [
     "meteo-ground-aviation-instruments",
     "meteo-remote-sensing",
   ],
-  usedIn: ["meteo-ground-aviation-instruments", "meteo-precipitation-processes"],
+  usedIn: ["meteo-ground-aviation-instruments", "meteo-hydrology"],
 },
 
 {
@@ -5584,8 +5584,8 @@ export const topics: Topic[] = [
   ],
   content: true,
   buildsOn: ["meteo-radiation-laws"],
-  leadsTo: ["meteo-radiation-laws"],
-  usedIn: ["meteo-weather-vs-climate"],
+  leadsTo: ["meteo-energy-balance"],
+  usedIn: ["meteo-climate-statistics"],
 },
 
 {

@@ -100,7 +100,7 @@ export function InstallPrompt() {
   ) => (
     <div
       className="fixed z-40 w-[calc(100%-2rem)] max-w-sm animate-fade-in-up left-1/2 -translate-x-1/2"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.5rem)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
       role="dialog"
       aria-label={title}
     >

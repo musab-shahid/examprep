@@ -3,7 +3,6 @@
  * Live quiz parameters stay out of the URL (storage-backed resume).
  */
 import { getTopic } from '../data/topics';
-import { isTrackId } from '../data/tracks';
 import { sectionMap } from '../data/sections';
 import type { DifficultyFilter, PracticeMode, TimeLimitSetting } from '@/types';
 
@@ -34,8 +33,7 @@ export type PathRoute =
   | { screen: 'search' }
   | { screen: 'settings' }
   | { screen: 'hat' }
-  | { screen: 'fpsc' }
-  | { screen: 'track'; trackId: string };
+  | { screen: 'fpsc' };
 
 export function routeToPath(route: PathRoute): string {
   switch (route.screen) {
@@ -72,8 +70,6 @@ export function routeToPath(route: PathRoute): string {
       return '/hat';
     case 'fpsc':
       return '/fpsc';
-    case 'track':
-      return `/track/${encodeURIComponent(route.trackId)}`;
     default:
       return '/';
   }
@@ -131,9 +127,6 @@ export function pathToRoute(pathname: string): PathRoute {
       return { screen: 'hat' };
     case 'fpsc':
       return { screen: 'fpsc' };
-    case 'track':
-      if (a && isTrackId(a)) return { screen: 'track', trackId: a };
-      return { screen: 'home' };
     default:
       return { screen: 'home' };
   }
@@ -204,9 +197,3 @@ export function isAppPath(pathname: string): boolean {
   if (route.screen === 'home') return pathname.replace(/\/+$/, '') === '' || pathname === '/';
   return routeToPath(route) === (pathname.replace(/\/+$/, '') || '/');
 }
-
-/** Pure helper — browser Back is safe when we still have SPA-owned depth */
-export function shouldUseBrowserHistoryBack(spaDepth: number): boolean {
-  return spaDepth > 0;
-}
-

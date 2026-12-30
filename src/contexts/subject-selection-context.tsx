@@ -1,33 +1,24 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { SubjectId } from '@/types';
 import type { ExamTrackId } from '@/lib/exam-track';
-import { TRACK_IDS } from '@/lib/exam-track';
-import { isTrackId } from '@/data/tracks';
-import { subjectsForScope } from '@/lib/track-scope';
+import { getTrackForSubject } from '@/lib/exam-track';
 import { subjectsByTrack } from '@/data/subjects';
 import { STAGE_SCREENS } from '@/lib/constants';
-import { useData } from '@/hooks/useData';
 
 export type StageScreen = (typeof STAGE_SCREENS)[number];
+
 export type SubjectSelection = SubjectId | 'all';
 
-interface TrackPrefs {
+interface SubjectSelectionState {
   perScreen: Record<string, SubjectSelection>;
   /** Last concrete subject chosen (never 'all') */
   lastSelected: SubjectId;
+  /**
+   * When true, screens without an explicit perScreen value fall back to 'all'
+   * instead of lastSelected. Set when user picks "All Subjects"; cleared when
+   * they pick a concrete subject.
+   */
   prefersAll: boolean;
-}
-
-interface SubjectSelectionState {
-  /**
-   * Preferences keyed by track — switching restores the other track's picks.
-   * PREFS-ONLY: not enrollment. Learning focus is AppData.trackMembership.activeTrackId.
-   */
-  byTrack: Partial<Record<ExamTrackId, TrackPrefs>>;
-  /**
-   * UI focus track for subject selectors (kept in sync with membership when possible).
-   * Canonical enrollment focus remains AppData.trackMembership.activeTrackId.
-   */
   activeTrack: ExamTrackId;
 }
 
@@ -46,263 +37,122 @@ const STORAGE_KEY = 'examprep-subject-selection';
 
 const SubjectSelectionContext = createContext<SubjectSelectionContextValue | null>(null);
 
-function defaultLastSelected(track: ExamTrackId): SubjectId {
-  return (subjectsByTrack(track)[0]?.id ?? 'meteo-climatology') as SubjectId;
-}
-
-function defaultPrefs(track: ExamTrackId): TrackPrefs {
-  return {
-    perScreen: {},
-    lastSelected: defaultLastSelected(track),
-    prefersAll: false,
-  };
-}
-
-function isValidForTrack(
-  selection: SubjectSelection,
-  track: ExamTrackId,
-  examId?: string | null,
-): boolean {
-  if (selection === 'all') return true;
-  // Must belong to track AND current exam profile subject policy
-  const allowed = subjectsForScope({ trackId: track, examId: examId ?? null });
-  return allowed.some((s) => s.id === selection);
-}
-
 function loadPersisted(): SubjectSelectionState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const activeTrack: ExamTrackId =
-        typeof parsed.activeTrack === 'string' && isTrackId(parsed.activeTrack)
-          ? parsed.activeTrack
-          : TRACK_IDS[0];
-
-      // New shape
-      if (parsed.byTrack && typeof parsed.byTrack === 'object') {
-        const byTrack: SubjectSelectionState['byTrack'] = {};
-        for (const key of TRACK_IDS) {
-          const bucket = (parsed.byTrack as Record<string, unknown>)[key];
-          if (bucket && typeof bucket === 'object') {
-            const b = bucket as Record<string, unknown>;
-            byTrack[key] = {
-              perScreen: (b.perScreen as Record<string, SubjectSelection>) ?? {},
-              lastSelected: (typeof b.lastSelected === 'string'
-                ? b.lastSelected
-                : defaultLastSelected(key)) as SubjectId,
-              prefersAll: Boolean(b.prefersAll),
-            };
-          }
-        }
-        return { byTrack, activeTrack };
-      }
-
-      // Legacy flat shape → migrate into active track bucket
-      const legacyPrefs: TrackPrefs = {
-        perScreen: (parsed.perScreen as Record<string, SubjectSelection>) ?? {},
-        lastSelected: (typeof parsed.lastSelected === 'string'
-          ? parsed.lastSelected
-          : defaultLastSelected(activeTrack)) as SubjectId,
-        prefersAll: Boolean(parsed.prefersAll),
-      };
+      const parsed = JSON.parse(raw);
       return {
-        byTrack: { [activeTrack]: legacyPrefs },
-        activeTrack,
+        perScreen: parsed.perScreen ?? {},
+        lastSelected: parsed.lastSelected ?? 'meteo-climatology',
+        prefersAll: Boolean(parsed.prefersAll),
+        activeTrack: (parsed.activeTrack === 'hat' || parsed.activeTrack === 'fpsc') ? parsed.activeTrack : 'fpsc',
       };
     }
-  } catch {
-    /* ignore */
-  }
-  return { byTrack: {}, activeTrack: TRACK_IDS[0] };
+  } catch { /* ignore */ }
+  return { perScreen: {}, lastSelected: 'meteo-climatology', prefersAll: false, activeTrack: 'fpsc' };
 }
 
-function prefsFor(state: SubjectSelectionState, track: ExamTrackId): TrackPrefs {
-  return state.byTrack[track] ?? defaultPrefs(track);
+function isValidForTrack(selection: SubjectSelection, track: ExamTrackId): boolean {
+  if (selection === 'all') return true;
+  return getTrackForSubject(selection as string) === track;
 }
 
 export function SubjectSelectionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(() => loadPersisted());
-  const { trackMembership } = useData();
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
   }, [state]);
 
-  // Canonical focus is membership.activeTrackId — mirror into UI prefs context only
-  useEffect(() => {
-    const focus = trackMembership.activeTrackId;
-    if (!focus || !isTrackId(focus)) return;
-    setState((prev) => {
-      if (prev.activeTrack === focus) return prev;
-      const byTrack = prev.byTrack[focus]
-        ? prev.byTrack
-        : { ...prev.byTrack, [focus]: defaultPrefs(focus) };
-      return { ...prev, byTrack, activeTrack: focus };
-    });
-  }, [trackMembership.activeTrackId]);
+  const getActiveSubject = useCallback((screen: StageScreen): SubjectSelection => {
+    const explicit = state.perScreen[screen];
+    const selection =
+      explicit ??
+      (state.prefersAll ? 'all' : state.lastSelected);
 
-  // When exam profile changes, drop subject picks that are no longer in scope
-  useEffect(() => {
-    const focus = trackMembership.activeTrackId;
-    if (!focus || !isTrackId(focus)) return;
-    const examId = trackMembership.enrollments[focus]?.activeExamId ?? null;
-    setState((prev) => {
-      const cur = prefsFor(prev, focus);
-      let changed = false;
-      const perScreen = { ...cur.perScreen };
-      for (const [screen, sel] of Object.entries(perScreen)) {
-        if (!isValidForTrack(sel as SubjectSelection, focus, examId)) {
-          delete perScreen[screen];
-          changed = true;
+    if (selection !== 'all') {
+      const track = getTrackForSubject(selection as string);
+      if (track !== state.activeTrack) {
+        // Subject belongs to other track — use lastSelected if it matches active track
+        if (state.lastSelected) {
+          const lastTrack = getTrackForSubject(state.lastSelected as string);
+          if (lastTrack === state.activeTrack) return state.lastSelected;
         }
-      }
-      let lastSelected = cur.lastSelected;
-      if (!isValidForTrack(lastSelected, focus, examId)) {
-        lastSelected = defaultLastSelected(focus);
-        // If default also invalid under tight profiles, keep id; getActiveSubject falls back to 'all'
-        changed = true;
-      }
-      if (!changed) return prev;
-      return {
-        ...prev,
-        byTrack: {
-          ...prev.byTrack,
-          [focus]: { ...cur, perScreen, lastSelected },
-        },
-      };
-    });
-  }, [trackMembership.activeTrackId, trackMembership.enrollments]);
-
-  // Full reset / multi-tab clear — wipe in-memory prefs so they cannot re-persist
-  useEffect(() => {
-    const onReset = () => {
-      setState({ byTrack: {}, activeTrack: TRACK_IDS[0] });
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch { /* ignore */ }
-    };
-    window.addEventListener('examprep-subject-selection-reset', onReset);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue == null) onReset();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener('examprep-subject-selection-reset', onReset);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  // UI track label follows membership when enrolled; otherwise local state (not enrollment).
-  const derivedActiveTrack: ExamTrackId =
-    trackMembership.activeTrackId && isTrackId(trackMembership.activeTrackId)
-      ? trackMembership.activeTrackId
-      : state.activeTrack;
-
-  const activePrefs = prefsFor(state, derivedActiveTrack);
-
-  const focusExamId =
-    trackMembership.activeTrackId && isTrackId(trackMembership.activeTrackId)
-      ? (trackMembership.enrollments[trackMembership.activeTrackId]?.activeExamId ?? null)
-      : null;
-
-  const getActiveSubject = useCallback(
-    (screen: StageScreen): SubjectSelection => {
-      const prefs = prefsFor(state, derivedActiveTrack);
-      const explicit = prefs.perScreen[screen];
-      if (explicit !== undefined) {
-        if (isValidForTrack(explicit, derivedActiveTrack, focusExamId)) return explicit;
         return 'all';
       }
-      if (prefs.prefersAll) return 'all';
-      if (isValidForTrack(prefs.lastSelected, derivedActiveTrack, focusExamId)) {
-        return prefs.lastSelected;
-      }
-      return 'all';
-    },
-    [state, derivedActiveTrack, focusExamId],
-  );
+    }
+    return selection;
+  }, [state]);
 
   const setActiveSubjectForScreen = useCallback((screen: StageScreen, value: SubjectSelection) => {
-    setState((prev) => {
-      const track =
-        trackMembership.activeTrackId && isTrackId(trackMembership.activeTrackId)
-          ? trackMembership.activeTrackId
-          : prev.activeTrack;
-      const cur = prefsFor(prev, track);
-      return {
-        ...prev,
-        byTrack: {
-          ...prev.byTrack,
-          [track]: {
-            perScreen: { ...cur.perScreen, [screen]: value },
-            lastSelected: value !== 'all' ? (value as SubjectId) : cur.lastSelected,
-            prefersAll: value === 'all' ? true : false,
-          },
-        },
-      };
-    });
-  }, [trackMembership.activeTrackId]);
+    setState((prev) => ({
+      ...prev,
+      perScreen: { ...prev.perScreen, [screen]: value },
+      lastSelected: value !== 'all' ? (value as SubjectId) : prev.lastSelected,
+      prefersAll: value === 'all' ? true : false,
+    }));
+  }, []);
 
   const setGlobalSubject = useCallback((value: SubjectSelection) => {
-    setState((prev) => {
-      const track =
-        trackMembership.activeTrackId && isTrackId(trackMembership.activeTrackId)
-          ? trackMembership.activeTrackId
-          : prev.activeTrack;
-      const cur = prefsFor(prev, track);
-      const newPerScreen: Record<string, SubjectSelection> = {};
-      for (const s of STAGE_SCREENS) newPerScreen[s] = value;
-      return {
-        ...prev,
-        byTrack: {
-          ...prev.byTrack,
-          [track]: {
-            perScreen: newPerScreen,
-            lastSelected: value !== 'all' ? (value as SubjectId) : cur.lastSelected,
-            prefersAll: value === 'all',
-          },
-        },
-      };
-    });
-  }, [trackMembership.activeTrackId]);
+    const newPerScreen: Record<string, SubjectSelection> = {};
+    for (const s of STAGE_SCREENS) newPerScreen[s] = value;
+    setState((prev) => ({
+      ...prev,
+      perScreen: newPerScreen,
+      lastSelected: value !== 'all' ? (value as SubjectId) : prev.lastSelected,
+      prefersAll: value === 'all',
+    }));
+  }, []);
 
   /**
-   * Switch UI subject context to another track.
-   * Does not clear the previous track's preferences (stored under byTrack).
+   * Soft track switch: keep per-screen selections that are still valid
+   * ('all' or a subject in the new track). Invalidate the rest to 'all'.
+   * lastSelected becomes a subject in the new track when the old one is not.
    */
   const setActiveTrack = useCallback((track: ExamTrackId) => {
-    // UI track follows membership. Do not adopt an unenrolled track while another is enrolled.
-    const enrolled = trackMembership.enrollments[track];
-    const hasAny = Object.keys(trackMembership.enrollments).length > 0;
-    if (hasAny && !enrolled) return;
     setState((prev) => {
       if (prev.activeTrack === track) return prev;
-      const byTrack = prev.byTrack[track]
-        ? prev.byTrack
-        : { ...prev.byTrack, [track]: defaultPrefs(track) };
-      return { ...prev, byTrack, activeTrack: track };
-    });
-  }, [trackMembership.enrollments]);
 
+      const trackSubjectIds = new Set(subjectsByTrack(track).map((s) => s.id));
+      const firstSubject = (subjectsByTrack(track)[0]?.id ?? prev.lastSelected) as SubjectId;
+
+      const newPerScreen: Record<string, SubjectSelection> = {};
+      for (const [screen, sel] of Object.entries(prev.perScreen)) {
+        if (isValidForTrack(sel as SubjectSelection, track)) {
+          newPerScreen[screen] = sel as SubjectSelection;
+        } else {
+          // Soft-clear: prefer 'all' over inventing a subject the user didn't pick
+          newPerScreen[screen] = 'all';
+        }
+      }
+
+      const lastStillValid =
+        trackSubjectIds.has(prev.lastSelected) ? prev.lastSelected : firstSubject;
+
+      return {
+        perScreen: newPerScreen,
+        lastSelected: lastStillValid,
+        // Crossing tracks with prefersAll keeps "all" semantics for screens without explicit picks
+        prefersAll: prev.prefersAll || Object.values(newPerScreen).every((v) => v === 'all'),
+        activeTrack: track,
+      };
+    });
+  }, []);
 
   return (
-    <SubjectSelectionContext.Provider
-      value={{
-        perScreen: activePrefs.perScreen,
-        lastSelected: activePrefs.lastSelected,
-        prefersAll: activePrefs.prefersAll,
-        activeTrack: derivedActiveTrack,
-        getActiveSubject,
-        setActiveSubjectForScreen,
-        setGlobalSubject,
-        setActiveTrack,
-      }}
-    >
+    <SubjectSelectionContext.Provider value={{
+      perScreen: state.perScreen,
+      lastSelected: state.lastSelected,
+      prefersAll: state.prefersAll,
+      activeTrack: state.activeTrack,
+      getActiveSubject,
+      setActiveSubjectForScreen,
+      setGlobalSubject,
+      setActiveTrack,
+    }}>
       {children}
     </SubjectSelectionContext.Provider>
   );

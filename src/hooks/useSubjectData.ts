@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useData } from '@/hooks/useData';
-import { subjectsForScope, contentEligibleForScope } from '@/lib/track-scope';
-import { isTrackId } from '@/data/tracks';
+import { useSubjectSelection } from '@/contexts/subject-selection-context';
 import { sectionMap, sectionsBySubject, sections } from '@/data/sections';
 import { topics, topicsBySubject, getTopic } from '@/data/topics';
 import { questionsByTopic } from '@/data/questions';
@@ -29,8 +28,7 @@ export interface SubjectStats {
   quizTouchedTopics: number;
   totalQuestions: number;
   questionsAnswered: number;
-  /** null = no quiz attempts yet (not a measured 0%) */
-  accuracy: number | null;
+  accuracy: number;
   mastery: number;
   hasContent: boolean;
   sections: Section[];
@@ -67,20 +65,14 @@ export interface SubjectDataLayer {
 }
 
 export function useSubjectData(): SubjectDataLayer {
-  const { data, trackMembership } = useData();
-  // Canonical learning focus — never subject-selection.activeTrack
-  const focusId = trackMembership.activeTrackId;
-  const activeTrack = focusId && isTrackId(focusId) ? focusId : null;
-  const activeExamId = activeTrack
-    ? (trackMembership.enrollments[activeTrack]?.activeExamId ?? null)
-    : null;
+  const { data } = useData();
+  const { activeTrack } = useSubjectSelection();
   const [loadedSubjects, setLoadedSubjects] = useState<Set<string>>(new Set());
   const [loadedQuestionSubjects, setLoadedQuestionSubjects] = useState<Set<string>>(new Set());
 
   const trackSubjectIds = useMemo(() => {
-    if (!activeTrack) return new Set<string>();
-    return new Set(subjectsForScope({ trackId: activeTrack, examId: activeExamId }).map((s) => s.id));
-  }, [activeTrack, activeExamId]);
+    return new Set(subjectsByTrack(activeTrack).map((s) => s.id));
+  }, [activeTrack]);
 
   const trackSections = useMemo(() => {
     return sections.filter((s) => trackSubjectIds.has(s.subjectId));
@@ -88,13 +80,8 @@ export function useSubjectData(): SubjectDataLayer {
 
   const trackTopics = useMemo(() => {
     const trackSectionIds = new Set(trackSections.map((s) => s.id));
-    if (!activeTrack) return [];
-    const scope = { trackId: activeTrack, examId: activeExamId };
-    return topics.filter((t) => {
-      if (!trackSectionIds.has(t.sectionId)) return false;
-      return contentEligibleForScope(t, scope);
-    });
-  }, [trackSections, activeTrack, activeExamId]);
+    return topics.filter((t) => trackSectionIds.has(t.sectionId));
+  }, [trackSections]);
 
   const trackSubjectIdList = useMemo(
     () => Array.from(trackSubjectIds) as SubjectId[],
@@ -119,25 +106,15 @@ export function useSubjectData(): SubjectDataLayer {
 
   const topicsFor = useCallback((id: SubjectId | 'all'): Topic[] => {
     if (id === 'all') return trackTopics;
-    if (!trackSubjectIds.has(id)) return [];
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
-    const list = topicsBySubject(id);
-    if (!scope) return list;
-    return list.filter((topic) => contentEligibleForScope(topic, scope));
-  }, [trackTopics, trackSubjectIds, activeTrack, activeExamId]);
+    return topicsBySubject(id);
+  }, [trackTopics]);
 
   const questionsFor = useCallback((id: SubjectId | 'all'): Question[] => {
-    if (id !== 'all' && !trackSubjectIds.has(id)) return [];
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
-    const filterQ = (q: Question) => {
-      if (scope && !contentEligibleForScope(q, scope)) return false;
-      return true;
-    };
     if (id === 'all') {
       const result: Question[] = [];
       for (const sid of trackSubjectIdList) {
         const cached = getCachedQuestions(sid);
-        if (cached) result.push(...cached.filter(filterQ));
+        if (cached) result.push(...cached);
       }
       return result;
     }
@@ -145,20 +122,18 @@ export function useSubjectData(): SubjectDataLayer {
     if (!cached) return [];
     const sSections = sectionsBySubject(id);
     const sSectionIds = new Set(sSections.map((s) => s.id));
-    return cached.filter((q) => sSectionIds.has(q.sectionId) && filterQ(q));
-  }, [trackSubjectIdList, trackSubjectIds, activeTrack, activeExamId]);
+    return cached.filter((q) => sSectionIds.has(q.sectionId));
+  }, [trackSubjectIdList]);
 
   const questionCountFor = useCallback((id: SubjectId | 'all'): number => {
-    if (id !== 'all' && !trackSubjectIds.has(id)) return 0;
     if (id === 'all') return trackSections.reduce((sum, s) => sum + s.questionCount, 0);
     return sectionsBySubject(id).reduce((sum, s) => sum + s.questionCount, 0);
-  }, [trackSections, trackSubjectIds]);
+  }, [trackSections]);
 
   const sectionsFor = useCallback((id: SubjectId | 'all'): Section[] => {
     if (id === 'all') return trackSections;
-    if (!trackSubjectIds.has(id)) return [];
     return sectionsBySubject(id);
-  }, [trackSections, trackSubjectIds]);
+  }, [trackSections]);
 
   const statsFor = useCallback((id: SubjectId | 'all'): SubjectStats => {
     const sTopics = topicsFor(id);
@@ -173,8 +148,7 @@ export function useSubjectData(): SubjectDataLayer {
       id === 'all'
         ? trackSubjectIdList.every((s) => getCachedQuestions(s) !== undefined)
         : getCachedQuestions(id) !== undefined;
-    // When bank is loaded, trust filtered length (including legitimate zero)
-    const qCount = fullyLoaded ? sQuestions.length : questionCountFor(id);
+    const qCount = fullyLoaded && sQuestions.length > 0 ? sQuestions.length : questionCountFor(id);
 
     return {
       subjectId: id,
@@ -196,9 +170,8 @@ export function useSubjectData(): SubjectDataLayer {
   }, [data, topicsFor, questionsFor, sectionsFor, questionCountFor]);
 
   const allSubjectsStats = useCallback((): SubjectStats[] => {
-    // Active track + exam profile subjects only (same set as topicsFor('all'))
-    return trackSubjectIdList.map((id) => statsFor(id));
-  }, [statsFor, trackSubjectIdList]);
+    return subjectsByTrack(activeTrack).map((s) => statsFor(s.id as SubjectId));
+  }, [statsFor, activeTrack]);
 
   const totalTopics = useMemo(() => trackTopics.length, [trackTopics]);
   const totalQuestions = useMemo(() => {
@@ -218,17 +191,12 @@ export function useSubjectData(): SubjectDataLayer {
   }, [trackSubjectIdList]);
 
   const formulasFor = useCallback((id: SubjectId | 'all') => {
-    if (id === 'all') {
-      return trackSubjectIdList.flatMap((sid) => getFormulasForSubject(sid));
-    }
-    if (!trackSubjectIds.has(id)) return [];
     return getFormulasForSubject(id);
-  }, [trackSubjectIdList, trackSubjectIds]);
+  }, []);
 
   const revisionQueueAll = useCallback(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
     return Object.entries(data.topicProgress)
       .filter(([topicId, p]) => {
         if (!p.nextReview) return false;
@@ -236,9 +204,7 @@ export function useSubjectData(): SubjectDataLayer {
         const topic = getTopic(topicId);
         if (!topic) return false;
         const subjId = sectionMap[topic.sectionId]?.subjectId;
-        if (!subjId || !trackSubjectIds.has(subjId)) return false;
-        if (scope && !contentEligibleForScope(topic, scope)) return false;
-        return true;
+        return subjId && trackSubjectIds.has(subjId);
       })
       .map(([topicId, p]) => {
         const topic = getTopic(topicId);
@@ -251,25 +217,17 @@ export function useSubjectData(): SubjectDataLayer {
         } : null;
       })
       .filter((item): item is { topicId: string; subjectId: SubjectId; accuracy: number; dateStr: string } => item !== null);
-  }, [data, trackSubjectIds, activeTrack, activeExamId]);
+  }, [data, trackSubjectIds]);
 
   const searchAll = useCallback((query: string) => {
     // Always index metadata so unloaded subjects remain searchable by title;
     // overlay full cached topics when available for deeper matches.
-    // Scoped to enrolled track + exam profile (subjects + content tags).
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
     const byId = new Map<string, (typeof topics)[number]>();
-    const allow = (topic: (typeof topics)[number]) => {
-      const subjId = sectionMap[topic.sectionId]?.subjectId;
-      if (!subjId || !trackSubjectIds.has(subjId)) return false;
-      if (scope && !contentEligibleForScope(topic, scope)) return false;
-      return true;
-    };
     for (const t of topics) {
-      if (allow(t)) byId.set(t.id, t);
+      if (trackSubjectIds.has(sectionMap[t.sectionId]?.subjectId)) byId.set(t.id, t);
     }
     for (const t of getAllCachedTopics()) {
-      if (allow(t)) byId.set(t.id, t);
+      if (trackSubjectIds.has(sectionMap[t.sectionId]?.subjectId)) byId.set(t.id, t);
     }
     const searchScope = Array.from(byId.values());
     const results = searchTopics(query, searchScope);
@@ -278,27 +236,15 @@ export function useSubjectData(): SubjectDataLayer {
       if (!subjectId) return [];
       return [{ topic: r.topic, subjectId, match: r.match, type: r.type }];
     });
-  }, [trackSubjectIds, loadedSubjects, activeTrack, activeExamId]);
+  }, [trackSubjectIds, loadedSubjects]);
 
   const getTopicById = useCallback((topicId: string): Topic | undefined => {
+    // Prefer cached full topic, fall back to metadata
     const cached = getTopicFromCache(topicId);
-    const topic = cached ?? getTopic(topicId);
-    if (!topic) return undefined;
-    const subjId = sectionMap[topic.sectionId]?.subjectId;
-    if (!subjId || !trackSubjectIds.has(subjId)) return undefined;
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
-    if (scope && !contentEligibleForScope(topic, scope)) return undefined;
-    return topic;
-  }, [trackSubjectIds, activeTrack, activeExamId]);
+    return cached ?? getTopic(topicId);
+  }, []);
 
-  const questionsByTopicId = useCallback((topicId: string): Question[] => {
-    const topic = getTopicById(topicId);
-    if (!topic) return [];
-    const scope = activeTrack ? { trackId: activeTrack, examId: activeExamId } : null;
-    const list = questionsByTopic(topicId);
-    if (!scope) return list;
-    return list.filter((q) => contentEligibleForScope(q, scope));
-  }, [getTopicById, activeTrack, activeExamId]);
+  const questionsByTopicId = useCallback((topicId: string): Question[] => questionsByTopic(topicId), []);
 
   const ensureTopicsLoaded = useCallback(async (id: SubjectId | 'all') => {
     if (id === 'all') {
@@ -315,10 +261,9 @@ export function useSubjectData(): SubjectDataLayer {
       }
       return next;
     });
-  }, [trackSubjectIdList, trackSubjectIds]);
+  }, [trackSubjectIdList]);
 
   const ensureQuestionsLoaded = useCallback(async (id: SubjectId | 'all') => {
-    if (id !== 'all' && !trackSubjectIds.has(id)) return;
     if (id === 'all') {
       await Promise.all(trackSubjectIdList.map((sid) => loadSubjectQuestions(sid)));
     } else {
@@ -333,7 +278,7 @@ export function useSubjectData(): SubjectDataLayer {
       }
       return next;
     });
-  }, [trackSubjectIdList, trackSubjectIds]);
+  }, [trackSubjectIdList]);
 
   const isLoaded = useCallback((id: SubjectId | 'all') => {
     if (id === 'all') {
@@ -366,16 +311,11 @@ export function useSubjectData(): SubjectDataLayer {
     loadedSubjects,
     isLoaded,
     isQuestionsReady,
-    /** Active workspace subject set (track + exam profile) */
-    trackSubjectIds,
-    activeTrack,
-    activeExamId,
   }), [
     topicsFor, questionsFor, sectionsFor, statsFor, allSubjectsStats,
     totalTopics, totalQuestions, totalFormulas,
     revisionQueueAll, searchAll, formulasFor, getTopicById,
     questionsByTopicId, ensureTopicsLoaded, ensureQuestionsLoaded,
     loadedSubjects, isLoaded, isQuestionsReady,
-    trackSubjectIds, activeTrack, activeExamId,
   ]);
 }
