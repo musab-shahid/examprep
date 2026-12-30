@@ -18,9 +18,9 @@ export const topics: Topic[] = [
     priority: "High",
     definition: "The Real Number System is a hierarchical classification of all numbers that can be represented on a continuous number line. It categorizes numbers based on their origin, sign, and decimal behavior (terminating, repeating, or non-repeating).",
     keyFacts: [
-      "Natural numbers $(\\mathbb{N})$: $\{1, 2, 3, ...\}$ — strictly positive counting numbers.",
-      "Whole numbers $(\\mathbb{W})$: $\{0, 1, 2, ...\}$ — natural numbers plus zero.",
-      "Integers $(\\mathbb{Z})$: $\{\\dots, -2, -1, 0, 1, 2, \\dots\}$ — whole numbers plus their negatives.",
+      "Natural numbers $(\\mathbb{N})$: $\\{1, 2, 3, ...\\}$ — strictly positive counting numbers.",
+      "Whole numbers $(\\mathbb{W})$: $\\{0, 1, 2, ...\\}$ — natural numbers plus zero.",
+      "Integers $(\\mathbb{Z})$: $\\{\\dots, -2, -1, 0, 1, 2, \\dots\\}$ — whole numbers plus their negatives.",
       "Rational numbers $(\\mathbb{Q})$: Any number expressible as $p/q$ where $p, q \\in \\mathbb{Z}$ and $q \\neq 0$.",
       "Irrational numbers: Numbers that cannot be expressed as fractions; their decimals never end and never repeat.",
       "Real numbers $(\\mathbb{R})$: The union of all rational and irrational numbers.",
@@ -185,7 +185,7 @@ export const topics: Topic[] = [
       },
       {
         heading: "3. Nested Grouping",
-        body: "When expressions use multiple types of brackets — round $(\\,)$, square $[\\,]$, and curly $\{\\,\}$ — the standard procedure is to evaluate the 'innermost' set first and work your way out."
+        body: "When expressions use multiple types of brackets — round $(\\,)$, square $[\\,]$, and curly $\\{\\,\\}$ — the standard procedure is to evaluate the 'innermost' set first and work your way out."
       }
     ],
     formula: {
