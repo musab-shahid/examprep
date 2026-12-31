@@ -8428,4 +8428,264 @@ export const topics: Topic[] = [
   usedIn: ["meteo-climate-feedbacks"]
 },
 
+{
+  id: "meteo-heat-stress",
+  sectionId: "METEO-04",
+  order: 11,
+  title: "Heat Stress: Heat Index, Wet-Bulb and the Urban Heat Island",
+  definition: "Heat stress depends on temperature and humidity together, because the body cools by evaporating sweat and humid air slows evaporation. The heat index and the wet-bulb temperature are the two standard ways to express it; city surfaces add the urban heat island on top.",
+  keyFacts: [
+    "Heat index: a single 'feels-like' figure combining air temperature and relative humidity; a derived index, not a measured temperature",
+    "US National Weather Service heat-index bands (°F): caution 80–90, extreme caution 90–103, danger 103–124, extreme danger 125 or more; PMD may use different thresholds",
+    "Wet-bulb temperature: the lowest temperature reachable by evaporative cooling; the best simple measure of heat stress because it includes humidity",
+    "A wet-bulb of about 35 °C is the often-quoted theoretical limit for survival in the shade; healthy young adults reach their limit at about 30–31 °C in humid heat",
+    "Heatwave: WMO gives no single global definition; usually a spell of several days abnormally hot for that place and season (fixed threshold, local percentile such as the 90th, or departure from normal)",
+    "Urban heat island: cities are warmer than surrounding land, strongest at night in clear, calm weather, so city minimum temperatures rise most"
+  ],
+  explanationSections: [
+    { heading: "Why humidity matters", body: "Sweat cools the body only when it evaporates. In humid air evaporation is slow, so the same 38 °C feels hotter. This is why Multan in the pre-monsoon (hot, dry) and in July–August (hot, humid) feel different at the same thermometer reading." },
+    { heading: "Which index to quote", body: "Heat index is common in public warnings; wet-bulb temperature is the physically meaningful measure because it is what a wet-bulb thermometer reads (METEO-06 §2). Quote the 35 °C limit as a theoretical limit, not as a safe value." }
+  ],
+  subtopics: [
+    {
+      id: "meteo-heat-stress-index",
+      title: "Heat index: temperature plus humidity",
+      summary: "A 'feels-like' figure, not a thermometer reading.",
+      explanation: "The heat index raises the apparent temperature as relative humidity rises, because sweat evaporates more slowly. Because it is derived, it must not be confused with the air temperature measured in a Stevenson screen. The NWS bands in °F run caution 80–90, extreme caution 90–103, danger 103–124 and extreme danger 125 or more.",
+      examples: [
+        { problem: "Is the heat index a measured temperature?", solution: "No. It is derived from air temperature and relative humidity.", answer: "Derived, not measured" }
+      ],
+      shortcuts: ["Hot + humid → index above air temperature", "Bands are in °F"],
+      traps: ["Treating the heat index as the thermometer reading"]
+    },
+    {
+      id: "meteo-heat-stress-wetbulb",
+      title: "Wet-bulb temperature as the limit",
+      summary: "Lowest temperature reachable by evaporation.",
+      explanation: "Wet-bulb temperature includes humidity directly. About 35 °C is the quoted theoretical survival limit in the shade; laboratory work reports that healthy young adults reach their limit at about 30–31 °C in humid heat. A very hot but very dry day can have a modest wet-bulb value; a humid day at lower air temperature can be more dangerous.",
+      examples: [
+        { problem: "Which is the better simple measure of heat stress, dry-bulb or wet-bulb?", solution: "Wet-bulb, because it includes humidity.", answer: "Wet-bulb" }
+      ],
+      shortcuts: ["Wet-bulb ≤ dry-bulb", "35 °C theoretical limit, 30–31 °C lab limit"],
+      traps: ["Saying 35 °C air temperature is the survival limit"]
+    },
+    {
+      id: "meteo-heat-stress-uhi",
+      title: "Urban heat island",
+      summary: "Cities stay warm at night.",
+      explanation: "Dark surfaces store heat, there is less evaporation from vegetation, buildings trap outgoing radiation and slow the wind, and waste heat adds to the warmth. The effect is strongest at night under clear, calm skies, so city minimum temperatures rise most. Warm nights matter because the body cannot recover.",
+      examples: [
+        { problem: "When is the urban heat island strongest?", solution: "At night in clear, calm weather.", answer: "Clear, calm nights" }
+      ],
+      shortcuts: ["Clear + calm + night → strongest UHI", "Minimum temperature rises most"],
+      traps: ["Saying the effect is strongest at midday"]
+    }
+  ],
+  examPoints: ["Definition of heat index and why humidity matters", "Wet-bulb 35 °C theoretical limit versus 30–31 °C laboratory limit", "Urban heat island: causes and timing", "No single WMO heatwave definition"],
+  commonMistakes: ["Treating the heat index as an air temperature.", "Quoting 35 °C dry-bulb as the survival limit (it is wet-bulb).", "Saying the urban heat island peaks at noon."],
+  relatedTopics: ["meteo-humidity-instruments", "meteo-moisture-metrics", "meteo-temp-rainfall-distribution"],
+  content: true,
+  buildsOn: ["meteo-moisture-metrics"],
+  leadsTo: [],
+  usedIn: ["meteo-extreme-events"]
+},
+
+{
+  id: "meteo-tc-intensity",
+  sectionId: "METEO-05",
+  order: 7,
+  title: "Tropical Cyclone Intensity: Saffir–Simpson Scale and the Dvorak Technique",
+  definition: "Tropical-cyclone intensity is classed by maximum sustained wind. The Saffir–Simpson scale (Categories 1 to 5) is the standard example, and the Dvorak technique estimates intensity from satellite cloud patterns where no aircraft or surface measurement exists.",
+  keyFacts: [
+    "Intensity is classified on the Saffir–Simpson scale (Categories 1–5) or equivalent regional scales, based on maximum sustained wind",
+    "Saffir–Simpson (1-minute sustained wind): Cat 1 = 64–82 kt (119–153 km/h); Cat 2 = 83–95 kt (154–177 km/h); Cat 3 = 96–112 kt (178–208 km/h); Cat 4 = 113–136 kt (209–251 km/h); Cat 5 = 137 kt or more (252 km/h or more)",
+    "Dvorak technique: estimates tropical-cyclone intensity from the cloud patterns seen in satellite images",
+    "Formation needs SST of at least 26.5 °C to about 50 m depth, latitude at least 5° (Coriolis), low vertical wind shear, a moist mid-troposphere and a pre-existing low-level disturbance",
+    "Regional names: hurricane (Atlantic and NE Pacific), typhoon (NW Pacific), cyclone (Indian Ocean and SW Pacific)",
+    "PMD's Tropical Cyclone Warning Centre is in Karachi"
+  ],
+  explanationSections: [
+    { heading: "Two ways to know intensity", body: "Direct measurement (aircraft, buoys, surface stations) is rare over open ocean, so forecasters use the Dvorak technique on satellite images, with infrared and visible channels (METEO-06 §8). The scale then names the category from the wind speed." },
+    { heading: "Remember the numbers", body: "Category 1 starts at 64 kt (about 120 km/h). Each category step adds roughly 13 to 24 kt. A Category 5 is 137 kt or more. The Saffir–Simpson scale measures wind only: it says nothing of storm surge or rainfall, which cause much of the damage." }
+  ],
+  subtopics: [
+    {
+      id: "meteo-tc-intensity-ss",
+      title: "Reading the Saffir–Simpson scale",
+      summary: "Five categories from maximum sustained wind.",
+      explanation: "Convert a reported wind into the scale: 65 kt is Category 1 because 64–82 kt is the Category 1 band. In km/h multiply by 1.852. The scale is a wind scale only; surge and flooding are separate hazards.",
+      examples: [
+        { problem: "A cyclone has 100 kt sustained winds. Which category?", solution: "96–112 kt is Category 3.", answer: "Category 3" }
+      ],
+      shortcuts: ["64, 83, 96, 113, 137 kt are the lower edges", "kt × 1.852 = km/h"],
+      traps: ["Using the category to predict surge or rain amount"]
+    },
+    {
+      id: "meteo-tc-intensity-dvorak",
+      title: "Dvorak technique",
+      summary: "Intensity from cloud pattern in satellite images.",
+      explanation: "Forecasters match the pattern (curved bands, central dense overcast, eye) in infrared and visible images to an intensity estimate. The notes list it among the uses of satellite remote sensing, next to cloud-top height, convective monitoring and rainfall estimates.",
+      examples: [
+        { problem: "What does the Dvorak technique estimate?", solution: "Tropical-cyclone intensity, from cloud patterns in satellite images.", answer: "Cyclone intensity" }
+      ],
+      shortcuts: ["Satellite cloud pattern → intensity", "Works day and night with infrared"],
+      traps: ["Calling it a rainfall or SST method"]
+    }
+  ],
+  examPoints: ["Saffir–Simpson categories are based on maximum sustained wind", "Dvorak technique: intensity from satellite cloud patterns", "Formation conditions (SST, latitude, shear)", "Regional names for tropical cyclones"],
+  commonMistakes: ["Saying the Saffir–Simpson scale includes storm surge.", "Using the Dvorak technique for rainfall.", "Forgetting that kt must be converted to km/h (×1.852)."],
+  relatedTopics: ["meteo-tropical-cyclones", "meteo-remote-sensing", "meteo-arabian-sea-cyclones-local"],
+  content: true,
+  buildsOn: ["meteo-tropical-cyclones"],
+  leadsTo: [],
+  usedIn: ["meteo-arabian-sea-cyclones-local"]
+},
+
+{
+  id: "meteo-pakistan-ndc",
+  sectionId: "METEO-08",
+  order: 8,
+  title: "Pakistan's Emissions, NCCP and NDC",
+  definition: "Pakistan emits a very small share of global greenhouse gases but is highly exposed to climate hazards. Its policy anchors are the National Climate Change Policy (2012) and the updated 2021 Nationally Determined Contribution (NDC).",
+  keyFacts: [
+    "Pakistan emits less than 1 % of global greenhouse gases, about 2 t CO₂e per person (less than half the global average)",
+    "National Climate Change Policy (NCCP): 2012",
+    "Updated 2021 NDC: cut projected emissions by 50 % by 2030",
+    "That 50 % is 15 % unconditional plus a further 35 % conditional on international finance",
+    "Pakistan ranks 15th in the long-term Climate Risk Index (1995–2024)",
+    "Check the UNFCCC NDC registry for the latest submission before quoting"
+  ],
+  explanationSections: [
+    { heading: "Low emitter, high risk", body: "Pakistan's share of emissions is under 1 %, but its climate risk is high (Climate Risk Index rank 15). Adaptation and loss and damage are therefore the most relevant international topics for Pakistan." },
+    { heading: "Reading the NDC", body: "The 50 % target is measured against projected (business-as-usual) emissions in 2030, not against a historical year. Only 15 percentage points are unconditional; the other 35 depend on finance." }
+  ],
+  subtopics: [
+    {
+      id: "meteo-pakistan-ndc-split",
+      title: "15 % plus 35 % = 50 %",
+      summary: "Unconditional and conditional parts.",
+      explanation: "The updated 2021 NDC targets a 50 % reduction of projected 2030 emissions. Fifteen percent is unconditional and 35 % is conditional on international financial support. The unconditional share is therefore 30 % of the total target (15 ÷ 50).",
+      examples: [
+        { problem: "What share of the 50 % target is unconditional?", solution: "15 of the 50 percentage points, i.e. 30 % of the target.", answer: "30 %" }
+      ],
+      shortcuts: ["15 + 35 = 50", "Unconditional = 15 %"],
+      traps: ["Saying the whole 50 % is unconditional", "Measuring against a past year instead of projected 2030 emissions"]
+    }
+  ],
+  examPoints: ["Under 1 % of global greenhouse gases; about 2 t CO₂e per person", "NCCP 2012", "Updated 2021 NDC: 50 % cut of projected 2030 emissions (15 % + 35 %)", "Climate Risk Index rank 15"],
+  commonMistakes: ["Quoting the 50 % as unconditional.", "Confusing NCCP (2012) with the NDC (updated 2021).", "Quoting figures without noting that the NDC registry may have a newer version."],
+  relatedTopics: ["meteo-pakistan-nccp", "meteo-nccp-objectives", "meteo-radiative-forcing"],
+  content: true,
+  buildsOn: ["meteo-pakistan-nccp"],
+  leadsTo: [],
+  usedIn: []
+},
+
+{
+  id: "meteo-seismology-basics",
+  sectionId: "METEO-09",
+  order: 8,
+  title: "Seismology Basics: Waves, Locating an Earthquake, Magnitude and Intensity",
+  definition: "A seismograph records ground motion. P and S body waves and Love and Rayleigh surface waves arrive in a fixed order, the S–P time gives the distance to the source, magnitude measures source energy, and intensity measures shaking at a place.",
+  keyFacts: [
+    "P waves: compressional, fastest, travel through solids and liquids; arrive first",
+    "S waves: shear, slower, travel through solids only (not liquids)",
+    "Surface waves (Love and Rayleigh): slowest and most damaging",
+    "Focal depth: shallow 0–70 km, intermediate 70–300 km, deep 300–700 km; the Hindu Kush has deep earthquakes",
+    "Locating: S–P time at each station gives distance, d ≈ Δt·Vp·Vs/(Vp − Vs); three or more stations fix the epicentre",
+    "Magnitude: energy at the source, one value per earthquake; moment magnitude Mw is standard and does not saturate; Richter's local magnitude (1935) is the older scale",
+    "Each whole magnitude step is about 10 times the wave amplitude and about 32 times the energy",
+    "Intensity: Modified Mercalli scale I–XII, shaking and damage at a place; varies with distance, depth and ground"
+  ],
+  explanationSections: [
+    { heading: "Order of arrival", body: "P arrives first, then S, then the surface waves. The longer the gap between P and S, the farther away the earthquake." },
+    { heading: "Magnitude or intensity?", body: "If the sentence is about energy released at the source, it is magnitude (one number). If it is about shaking and damage at a location, it is intensity (changes from place to place)." }
+  ],
+  subtopics: [
+    {
+      id: "meteo-seismology-basics-sp",
+      title: "Locating with S–P time",
+      summary: "Time gap → distance → three circles.",
+      explanation: "Distance d ≈ Δt·Vp·Vs/(Vp − Vs). With Vp = 6 km/s, Vs = 3.5 km/s and a gap of 10 s: d = 10 × 6 × 3.5 ÷ 2.5 = 84 km. Draw a circle of that radius round each station; three circles cross at the epicentre.",
+      examples: [
+        { problem: "Vp = 6 km/s, Vs = 3.5 km/s, S–P gap = 10 s. Distance?", solution: "d = 10 × 6 × 3.5 ÷ (6 − 3.5) = 210 ÷ 2.5 = 84 km.", answer: "84 km" }
+      ],
+      shortcuts: ["Larger S–P gap → farther", "Three stations fix the epicentre"],
+      traps: ["Using the sum Vp + Vs in the denominator", "Thinking one station is enough"]
+    },
+    {
+      id: "meteo-seismology-basics-mag",
+      title: "Magnitude scale arithmetic",
+      summary: "32 times energy per unit.",
+      explanation: "Energy rises by about 32 (10^1.5) per magnitude unit and amplitude by 10. A Mw 7.5 releases about 32 times the energy of a Mw 6.5 and about 1 000 times (32 × 32) the energy of a Mw 5.5.",
+      examples: [
+        { problem: "How many times more energy is Mw 7.5 than Mw 5.5?", solution: "Two steps: 32 × 32 ≈ 1 000 times.", answer: "About 1 000 times" }
+      ],
+      shortcuts: ["+1 → 32× energy, 10× amplitude", "+2 → about 1 000× energy"],
+      traps: ["Saying each unit is 10× the energy"]
+    }
+  ],
+  examPoints: ["Order and nature of P, S and surface waves", "S–P method for the epicentre", "Magnitude (Mw, 32× energy per unit) versus intensity (Mercalli I–XII)", "Focal-depth classes"],
+  commonMistakes: ["Saying S waves travel through liquids.", "Confusing magnitude with intensity.", "Saying each magnitude unit is 10 times the energy."],
+  relatedTopics: ["meteo-pakistan-earthquakes-tsunami", "meteo-pmd-operational", "meteo-extreme-events"],
+  content: true,
+  buildsOn: [],
+  leadsTo: ["meteo-pakistan-earthquakes-tsunami"],
+  usedIn: ["meteo-pakistan-earthquakes-tsunami"]
+},
+
+{
+  id: "meteo-pakistan-earthquakes-tsunami",
+  sectionId: "METEO-09",
+  order: 9,
+  title: "Pakistan Earthquakes, the PMD Seismic Centre and Tsunami Risk",
+  definition: "Pakistan lies on the collision zone of the Indian and Eurasian plates, and its Makran coast is a subduction zone. PMD runs the National Seismic Monitoring and Tsunami Early Warning Centre in Islamabad.",
+  keyFacts: [
+    "Balochistan, Khyber Pakhtunkhwa and Gilgit-Baltistan lie on the southern edge of the Eurasian plate; Sindh, Punjab and Azad Kashmir lie on the north-western edge of the Indian plate",
+    "Named faults: the Chaman Fault and the Jhelum fault zone (the 2005 epicentre); the Makran coast is a subduction zone",
+    "PMD's seismic centre (Islamabad) is listed as the Seismic Monitoring and Tsunami Early Warning Centre; it works with the National Tsunami Warning Centre in Karachi and the Pakistan Navy",
+    "A tsunami is possible when an earthquake is offshore, shallow and large (Mw about 7 or more)",
+    "1935 Balochistan (Quetta): 31 May 1935, Mw 7.7, about 30 000–60 000 dead",
+    "1945 Makran coast, with a tsunami: November 1945, Mw 8.1, about 4 000 dead",
+    "2005 Kashmir: 8 October 2005, Mw 7.6, about 86 000–87 351 dead",
+    "2013 Awaran (Balochistan): 24 September 2013, Mw 7.7; 2015 Badakhshan (Hindu Kush): 26 October 2015, Mw 7.5",
+    "Magnitudes differ a little between agencies, so quote 'about'"
+  ],
+  explanationSections: [
+    { heading: "Why a weather service?", body: "PMD was already the national observing network for geophysical data, and the early-warning skills (data, communication, public alerts) are similar for weather and earthquakes." },
+    { heading: "What to say about a new earthquake", body: "State time, epicentre, depth and magnitude; whether a tsunami is possible (offshore, shallow, large); and that PMD reports the event and the disaster agencies respond." }
+  ],
+  subtopics: [
+    {
+      id: "meteo-pakistan-earthquakes-tsunami-tectonics",
+      title: "Plates and faults",
+      summary: "Collision plus a subduction zone.",
+      explanation: "The Indian plate pushes into Eurasia, which produces the Himalayan–Karakoram–Hindu Kush earthquakes; the Chaman Fault marks the western boundary; the Makran coast is where the Arabian plate subducts, which is the source of the 1945 tsunami earthquake.",
+      examples: [
+        { problem: "Which tectonic setting is the Makran coast?", solution: "A subduction zone.", answer: "Subduction zone" }
+      ],
+      shortcuts: ["Collision north, subduction south-west", "Chaman and Jhelum faults"],
+      traps: ["Calling Makran a collision zone like Kashmir"]
+    },
+    {
+      id: "meteo-pakistan-earthquakes-tsunami-list",
+      title: "Key earthquakes",
+      summary: "Years, magnitudes and deaths.",
+      explanation: "1935 Quetta Mw 7.7; 1945 Makran Mw 8.1 with tsunami; 2005 Kashmir Mw 7.6 (the deadliest recent event, about 87 000); 2013 Awaran Mw 7.7; 2015 Hindu Kush Mw 7.5. Figures come from the Wikipedia list of earthquakes in Pakistan and may differ in other catalogues.",
+      examples: [
+        { problem: "Which earthquake had a tsunami and Mw 8.1?", solution: "The November 1945 Makran earthquake.", answer: "1945 Makran" }
+      ],
+      shortcuts: ["1935 Quetta, 1945 Makran, 2005 Kashmir", "Largest Mw: 1945 (8.1)"],
+      traps: ["Mixing the death tolls of 1935 and 2005"]
+    }
+  ],
+  examPoints: ["Plates under Pakistan: Indian and Eurasian", "Makran subduction zone and the 1945 tsunami", "PMD seismic centre in Islamabad; tsunami warning with Karachi and the Navy", "Dates, magnitudes and deaths of the 1935, 1945 and 2005 events"],
+  commonMistakes: ["Calling the 2005 earthquake the Makran earthquake.", "Saying every offshore earthquake creates a tsunami (it must be shallow and large).", "Mixing magnitude and intensity when describing an event."],
+  relatedTopics: ["meteo-seismology-basics", "meteo-pmd-operational", "meteo-extreme-events"],
+  content: true,
+  buildsOn: ["meteo-seismology-basics"],
+  leadsTo: [],
+  usedIn: []
+},
+
 ];
