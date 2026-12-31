@@ -15,7 +15,7 @@ import { MathText } from '@/components/MathText';
 import { BackButton, Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { getTopicAsync } from '@/data/topics';
 import { loadQuestionsForTopic } from '@/data/lazy-data';
-import type { SubjectId, Topic, Question, MethodChooser, ComparisonTable as ComparisonTableType } from '@/types';
+import type { SubjectId, Topic, Question, MethodChooser, MethodBranch, ComparisonTable as ComparisonTableType } from '@/types';
 import { AiTutorChat } from '@/components/AiTutorChat';
 import { buildTopicContext, buildStudentContext, consumePendingExplain } from '@/lib/ai-tutor';
 import { isTopicMastered } from '@/lib/attention';
@@ -566,7 +566,7 @@ export function TopicScreen({ topicId }: { topicId: string }) {
               </Card>
             );
           }
-          const tc = chooser as { title?: string; root?: string; branches?: MethodBranch[] };
+          const tc = chooser as MethodChooser;
           if (tc.branches) {
             const renderBranches = (branches: MethodBranch[], depth: number): React.ReactNode =>
               branches.map((b, i) => (
