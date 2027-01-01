@@ -169,7 +169,7 @@ export function DashboardScreen() {
         <Card elevation="raised" className="p-4 sm:p-5 mb-4 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 animate-fade-in-up">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">FPSC · 29 Jan 2027 · Lahore</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">FPSC · 28–29 Jan 2027 · Lahore</p>
               <p className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
                 {nextExam.label}
               </p>
