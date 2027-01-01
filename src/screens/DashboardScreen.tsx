@@ -19,7 +19,7 @@ import { getSubjectColor, getSubjectStyle, getTrackStyle } from '@/data/subject-
 import { computeStreak, getTodayActivity, getWeekActivity, getWeakTopics, getWeeklyAccuracy } from '@/lib/streak';
 import { getLandingScreenForTrack } from '@/lib/exam-track';
 import {
-  FPSC_OCT_2026_SESSIONS,
+  FPSC_INTERVIEW_SESSIONS,
   EXAM_DAY_CHECKLIST,
   getCountdownParts,
   formatCountdownShort,
@@ -79,7 +79,7 @@ export function DashboardScreen() {
     return () => window.clearInterval(id);
   }, []);
 
-  const nextExam = useMemo(() => getNextSession(FPSC_OCT_2026_SESSIONS, now), [now]);
+  const nextExam = useMemo(() => getNextSession(FPSC_INTERVIEW_SESSIONS, now), [now]);
   const examTarget = useMemo(
     () => (nextExam ? getExamCountdownTarget(nextExam, now) : null),
     [nextExam, now],
@@ -164,12 +164,12 @@ export function DashboardScreen() {
       </div>
       <PurposeLine className="animate-fade-in-up">Your study command center — see what to do and how you're doing.</PurposeLine>
 
-      {/* FPSC Oct 16 countdown + readiness (skill score; urgency is separate) */}
+      {/* BS-16 interview countdown + readiness (skill score; urgency is separate) */}
       {examCountdown && nextExam && examTarget && examTarget.phase !== 'started' && (
         <Card elevation="raised" className="p-4 sm:p-5 mb-4 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 animate-fade-in-up">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">FPSC · 16 Oct 2026</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">FPSC · 29 Jan 2027 · Lahore</p>
               <p className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
                 {nextExam.label}
               </p>

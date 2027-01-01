@@ -22,40 +22,26 @@ export interface ExamSession {
   note: string;
 }
 
-/** Hall rules from the FPSC admission certificate — shown as a checklist on Home. */
+/** Interview-day rules — shown as a checklist on Home. */
 export const EXAM_DAY_CHECKLIST: readonly { id: string; label: string }[] = [
-  { id: "id", label: "Original CNIC or Passport + admission certificate (slip)" },
-  { id: "pen", label: "Black ball pen only (no pointer / ink / gel pen)" },
-  { id: "phone", label: "No phone or electronic device in the exam hall" },
-  { id: "doors", label: "Be inside the hall before doors close — no late entry" },
+  { id: "id", label: "Original CNIC or Passport + call letter / admission certificate" },
+  { id: "documents", label: "Attested copies of educational documents & certificates" },
+  { id: "phone", label: "No phone or electronic device inside the premises" },
+  { id: "doors", label: "Arrive well before your reporting time — no late entry" },
 ] as const;
 
 /**
- * 16 Oct 2026 (Friday) — Multan centre, two papers same day.
- * Morning: Assistant Meteorologist · Evening: Meteorologist.
+ * Assistant Meteorologist (BS-16) interview — Lahore programme, Interview Programme 11/2027.
+ * Personal centre assignment (Multan was opted) still needs FPSC confirmation.
  */
-export const FPSC_OCT_2026_SESSIONS: ExamSession[] = [
+export const FPSC_INTERVIEW_SESSIONS: ExamSession[] = [
   {
-    id: "fpsc-2026-10-16-am-asst-met",
-    label: "Assistant Meteorologist · Morning",
-    caseRef: "F4-17/2026-R",
-    startsAtIso: "2026-10-16T10:00:00+05:00",
-    endsAtIso: "2026-10-16T11:40:00+05:00",
-    reportByIso: "2026-10-16T09:15:00+05:00",
-    doorsCloseIso: "2026-10-16T09:45:00+05:00",
-    venue: "Govt. Comprehensive HSS for Girls, Gulgasht, Multan (Main Hall-1)",
-    note: "Report by 09:15 · doors close 09:45 · test 10:00–11:40.",
-  },
-  {
-    id: "fpsc-2026-10-16-pm-met",
-    label: "Meteorologist · Evening",
-    caseRef: "F4-16/2026-R",
-    startsAtIso: "2026-10-16T15:00:00+05:00",
-    endsAtIso: "2026-10-16T16:40:00+05:00",
-    reportByIso: "2026-10-16T14:15:00+05:00",
-    doorsCloseIso: "2026-10-16T14:45:00+05:00",
-    venue: "Govt. Comprehensive HSS for Girls, Gulgasht, Multan (Main Hall-1)",
-    note: "Report by 14:15 · doors close 14:45 · test 15:00–16:40.",
+    id: "fpsc-2027-01-29-asst-met-interview",
+    label: "Assistant Meteorologist (BS-16) · Interview",
+    caseRef: "F.4-171/2026-R",
+    startsAtIso: "2027-01-29T09:30:00+05:00",
+    venue: "FPSC Provincial Office, 31-Civic Centre, Mustafa Town, Wahdat Road, Lahore",
+    note: "Lahore programme confirmed · confirm your personal centre assignment with FPSC (Multan was opted).",
   },
 ];
 

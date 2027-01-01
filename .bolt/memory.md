@@ -19,18 +19,20 @@
 
 - Stack: Vite + React (JSX), Tailwind, hooks; `@/` path alias for src imports.
 - Commands: `npm run check` bundles typecheck + lint + tests; production build clean.
-- Audit round completed (plan steps 2–5): no critical bugs remain. Verification passed — question-bank validation, typecheck, 29/29 tests, production build, lint 0 errors / 17 warnings.
-- Fixed in audit: (1) save-failure warning banner now polled continuously — previously read only at startup, so mid-session storage failures (with the "Download backup" action) never surfaced; (2) dashboard memoized stats now reuse a stable `trackTopicIdSet` instead of rebuilding per render (the countdown clock re-renders every second, so this was hot-path work).
-- Quiz timer stale-value risk (previously flagged) confirmed NOT reachable in practice: reads state through refs, pauses while exit dialog is open, guards double-recording. No fix needed — closed.
-- Progress storage verified correct: corruption detection, per-topic quarantine, automatic backup restore, debounced writes, save-on-exit.
-- Remaining 15 hook warnings reviewed and judged intentional (lazy-load refresh triggers, ref-based timers), not bugs.
-- Security posture: no XSS sink issues; treat any previously shared `.env` values as compromised; AI provider keys are `VITE_`-prefixed and baked into client bundles — plan to proxy AI calls through a Supabase Edge Function holding keys server-side.
-- Exam countdown confirmed dead: both stored sessions are 16 Oct 2026, which has passed — home countdown card never renders.
-- Two one-time fix scripts in `scripts/` are harmless and flagged as deletable.
+- Active countdown target: Assistant Meteorologist (BS-16) interview, 29 January 2027, 9:30 AM, FPSC Provincial Office, 31-Civic Centre, Mustafa Town, Wahdat Road, Lahore; case F.4-171/2026-R, Lahore programme confirmed (Interview Programme 11/2027). User opted for Multan centre — personal assignment still needs FPSC confirmation; card note reflects this.
+- Exam-day checklist rewritten for interview format (CNIC/passport + call letter, attested documents, no phones, arrive early) — old written-exam rules (black ball pen, doors-close time) removed.
+- No personal identifiers (roll numbers, merit positions) in the countdown card file, per that file's own rule.
+- Second case (Meteorologist BS-17, F.4-167/2026-R, 2nd written merit, Punjab Open Merit, six vacancies) has no interview shortlist yet — nothing to show; add a second card when published.
+- One-time fix scripts deleted from `scripts/`; question-bank validator and content-draft generators kept.
+- Audit round completed: no critical bugs remain; question-bank validation, typecheck, 29/29 tests, production build, lint 0 errors / 17 warnings all pass. Remaining warnings judged intentional (lazy-load refresh triggers, ref-based timers).
+- Fixed in audit: save-failure warning banner polled continuously; dashboard memoized stats reuse a stable `trackTopicIdSet` to avoid hot-path rebuilds from the per-second countdown clock.
+- Quiz timer stale-value risk closed as unreachable (ref-based state, pause on exit dialog, double-record guard).
+- Progress storage verified: corruption detection, per-topic quarantine, automatic backup restore, debounced writes, save-on-exit.
+- Security: no XSS sinks; AI provider keys are `VITE_`-prefixed and baked into client bundles — plan to proxy AI calls through a server-side edge function.
 
 ## Open questions & assumptions
 
-- Need user's next exam date/details to rewire the home countdown.
+- User's personal interview centre (Lahore vs Multan) pending FPSC confirmation — update card note when SMS/email/letter arrives.
+- BS-17 interview shortlist: add second countdown card once details are published.
 - Awaiting user decision on moving AI keys to a server-side edge function.
-- Optional cleanup: delete the one-time scripts in `scripts/` if user wants.
-- Assumption: offline/service-worker behavior matters to users (PWA-style study use); no service-worker version pin exists (stale cache risk after updates).
+- Assumption: offline/PWA-style study use matters; no service-worker version pin exists (stale cache risk after updates).
