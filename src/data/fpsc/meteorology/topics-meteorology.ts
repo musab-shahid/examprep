@@ -1465,26 +1465,13 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "1. Pressure-gradient force — the engine",
-      body:
-        "Air pushes from where pressure is high toward where pressure is low, just as a ball rolls downhill. On a weather map, isobars are lines of equal pressure. The PGF points from high to low, at right angles to the isobars. If isobars are packed tightly, pressure changes fast over a short distance — strong PGF and (in balance) strong wind. If isobars are widely spaced, the push is weak. No meaningful horizontal pressure difference → no large-scale PGF-driven wind.",
-    },
-    {
-      heading: "2. Coriolis — the turn, not the start",
-      body:
-        "Once air is moving, Earth’s rotation makes its path appear to curve: right in the NH, left in the SH. Coriolis grows with wind speed and with latitude (zero at the equator, largest at the poles). Critical exam point: Coriolis does not create wind from still air over a flat pressure field. It only deflects motion that the PGF (or another real force) has already started.",
-    },
-    {
-      heading: "3. Friction — why surface winds cross isobars",
-      body:
-        "Near the ground, roughness slows the wind. Slower wind → weaker Coriolis. The PGF is then not fully balanced, so air gains a component toward low pressure. That is why surface winds spiral inward toward a low and outward from a high, instead of running purely parallel to isobars. Higher up, friction is small, so flow is closer to parallel.",
-    },
-    {
-      heading: "4. Build balances in order",
-      body:
-        "Teaching sequence: (1) PGF alone would accelerate air straight toward low pressure. (2) Coriolis turns the flow until, aloft over straight isobars, PGF and Coriolis cancel — geostrophic wind, parallel to isobars. (3) Friction breaks that perfect balance at the surface. (4) Curved isobars need gradient-wind thinking. Do not jump to jargon before this ladder is clear.",
-    },
+    { heading: "Why wind needs a force budget", body: "Wind is air in motion, and air moves according to Newton's second law: the acceleration of a parcel equals the sum of the forces on it (per unit mass). For large-scale horizontal flow four terms matter: the pressure-gradient force, the Coriolis force, friction, and, in curved flow, the centripetal acceleration. The wind you measure at any level is the vector sum of these effects. Most of meteorology's wind theory is a set of special cases in which some of the terms are small enough to drop, so it pays to know what each term does and where it matters." },
+    { heading: "The pressure-gradient force: the only starter", body: "The pressure-gradient force (PGF) points from high toward low pressure, perpendicular to the isobars, and per unit mass it is (1/ρ)(Δp/Δn). It is stronger where isobars are close together and weaker in dense air. It is the only force that can set air in motion from rest. A worked feel for its size: a difference of 4 hPa over 200 km is 0.002 Pa per metre, so with ρ = 1.2 kg/m³ the acceleration is about 1.7 × 10⁻³ m/s². That looks tiny, but if nothing opposed it, it would give roughly 6 m/s after one hour. The PGF is small but persistent, which is why pressure maps are such good wind maps." },
+    { heading: "Coriolis: turns the flow, never starts it", body: "The Coriolis force is an apparent force that appears because we describe motion on a rotating Earth. It deflects moving air to the right of its motion in the Northern Hemisphere and to the left in the Southern Hemisphere. It acts at right angles to the velocity, so it changes the direction of the wind and never its speed. Per unit mass it equals fV with f = 2Ω sin φ, where Ω = 7.29 × 10⁻⁵ s⁻¹ and φ is latitude. It is therefore zero at the equator, largest at the poles, and proportional to the wind speed, so it does nothing to air at rest. At 45°N, f ≈ 1.03 × 10⁻⁴ s⁻¹ and a 20 m/s wind feels a Coriolis acceleration of about 2.1 × 10⁻³ m/s², the same order as the PGF, which is why the two can balance." },
+    { heading: "Friction: significant only near the ground", body: "Friction acts opposite to the wind and matters mainly in the planetary boundary layer, roughly the lowest 500 to 1 500 m (often quoted as about 1 km). It slows the wind. Because the Coriolis force depends on speed, a slower wind feels less Coriolis, so the PGF wins and the wind crosses the isobars toward lower pressure. The crossing angle depends on the surface: typically 10–20° over open water and 30–45° over rough terrain, and it shrinks with height, giving the Ekman spiral. Above the boundary layer friction is negligible, which is why upper-air winds run nearly parallel to the height contours." },
+    { heading: "Curvature and the centripetal term", body: "Air that follows a curved path needs a net force directed toward the centre of curvature, of size V²/R. Around a low the PGF must supply both the Coriolis force and this centripetal term; around a high the Coriolis force must supply it. Ignoring curvature is fine for straight, broad flow (large radius R), but it matters around tight highs and lows and is the reason for the gradient wind in the next topic." },
+    { heading: "Building the balances in order", body: "A useful way to remember the sequence is a ladder. With only the PGF, air accelerates straight down the gradient. Add Coriolis and the flow turns until the two balance: the geostrophic wind, parallel to straight isobars with no friction. Add curvature and you have the gradient wind. Add friction near the ground and you get the surface wind that spirals into lows and out of highs. In Pakistan the loo, the hot dry westerly wind of the plains in May–June, is an example of a surface wind strongly shaped by friction, heating and the large-scale gradient together." },
+    { heading: "Exam traps", body: "Winds are named for the direction they blow from, so a westerly moves from west to east. The PGF is perpendicular to the isobars, not along them. Coriolis does not create wind, it is zero at the equator, and it never changes speed. Friction is a lower-level effect, not an upper-air one. If a question asks why the wind crosses the isobars at the surface, the answer is friction; if it asks why flow curves around a high or low instead of going straight from high to low, the answer is Coriolis." }
   ],
 
   examPoints: [
@@ -1624,21 +1611,13 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "What “balance” means here",
-      body:
-        "PGF tries to push air toward low pressure. Coriolis tries to turn the moving air. In pure geostrophy they cancel: the wind settles into a path along the isobar, not across it. You can picture it as a steady cruise where the “downhill” push of pressure is exactly offset by the rotational deflection. No friction is assumed — so this is an upper-air ideal, not a street-level law.",
-    },
-    {
-      heading: "Reading speed and direction on a map",
-      body:
-        "Direction: follow the isobars. Sense: in the NH, low pressure lies to the left of the motion; in the SH, to the right. Speed: pack the isobars tighter and geostrophic wind increases. Forecasters use this every day on upper charts: tight height contours ≈ strong wind.",
-    },
-    {
-      heading: "When not to trust pure geostrophy",
-      body:
-        "Surface layer: friction slows the wind, Coriolis weakens, air leaks across isobars toward low pressure. Equator: Coriolis parameter ≈ 0, so geostrophic balance cannot hold. Tight curves: part of the force budget goes into turning the path — gradient wind. Strongly accelerating flow also departs from pure balance.",
-    },
+    { heading: "The idea in one sentence", body: "The geostrophic wind is the theoretical wind you get when the pressure-gradient force is exactly balanced by the Coriolis force, with straight isobars and no friction. Because the two forces are equal and opposite, there is no net force, and the air moves at constant velocity parallel to the isobars instead of crossing them. On upper-air charts the same idea applies with height contours in place of isobars." },
+    { heading: "From the balance to the formula", body: "Set the PGF equal to Coriolis, per unit mass: (1/ρ)(Δp/Δn) = f V_g. Solving for the wind gives V_g = (1/fρ)(Δp/Δn). Here f is the Coriolis parameter (s⁻¹), ρ the air density (kg/m³), and Δp/Δn the pressure gradient measured perpendicular to the isobars (Pa per metre). Read it as: the wind is stronger when the gradient is steeper, and weaker when the air is denser or when f is larger. That last point is why the same pressure pattern gives faster winds at lower latitudes." },
+    { heading: "Direction: Buys-Ballot's law", body: "In the Northern Hemisphere the geostrophic wind blows with low pressure on its left. Stand with your back to the wind, facing the way it is blowing: low pressure is on your left. In the Southern Hemisphere the sides reverse. You can cross-check with the force picture: the PGF points toward low pressure, Coriolis must point the opposite way, and Coriolis is to the right of the motion, so the motion must keep low pressure on its left." },
+    { heading: "Worked numbers", body: "At 45°N (f = 1.03 × 10⁻⁴ s⁻¹) suppose isobars 4 hPa apart lie 200 km apart, with ρ = 1.2 kg/m³. The gradient is 400 Pa ÷ 200 000 m = 0.002 Pa/m, and V_g = 0.002 ÷ (1.2 × 1.03 × 10⁻⁴) ≈ 16 m/s. Near Multan (about 30°N, f = 7.3 × 10⁻⁵ s⁻¹) the same gradient gives about 23 m/s, because f is smaller. Halving the isobar spacing doubles the wind. Always convert hPa to Pa and km to m before using the formula; leaving the pressure in hPa gives an answer 100 times too small." },
+    { heading: "Reading it on a chart", body: "On a weather map, closely spaced isobars mean a strong geostrophic wind and widely spaced isobars a light one. On a constant-pressure chart the geostrophic wind follows the height contours, with low heights on the left, and is given by V_g = (g/f)(ΔZ/Δn), where ΔZ is the height difference between contours. This is how forecasters estimate the wind from a pressure pattern without any anemometer, and it is the basis of the thermal-wind and jet-stream reasoning that follows." },
+    { heading: "When geostrophy fails", body: "The balance is excellent above the friction layer in mid-latitudes for large-scale, nearly straight flow. It fails close to the equator, within a few degrees, because f tends to zero; in the friction layer, where the wind crosses the isobars and is slower than geostrophic; and around strongly curved isobars, where the gradient wind is needed. The small departures from balance (the ageostrophic wind) are not a nuisance: they are what allow highs and lows to fill, deepen and move, and what drive rising and sinking air." },
+    { heading: "Exam traps", body: "The geostrophic wind is parallel to the isobars, not across them. It uses Coriolis, so it does not apply at the equator. It assumes no friction and straight flow, so it is a model, not a measurement. Speed rises with the pressure gradient and falls with density and f. If the stem says 'balance between PGF and Coriolis', the answer is geostrophic; if it adds curvature, gradient wind; if it adds friction, the surface wind." }
   ],
 
   examPoints: [
@@ -1765,16 +1744,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "Why curvature changes the speed",
-      body:
-        "Air following a curved path needs a net inward push (centripetal requirement) to keep turning. Around a low, part of the inward PGF is “used” for that turning, so less remains to balance Coriolis — balanced wind is weaker than the straight-isobar geostrophic value. Around a high, the geometry works the other way: balanced wind is stronger than geostrophic for the same isobar spacing. Memory rule: low → sub; high → super.",
-    },
-    {
-      heading: "When to care",
-      body:
-        "Broad, almost straight jets: geostrophic spacing rules are fine for a first estimate. Sharp upper troughs and ridges: curvature matters for speed and for divergence patterns that link to ascent and surface development. Do not force gradient-wind arithmetic into the messy friction layer without care.",
-    },
+    { heading: "Why curvature changes the answer", body: "The geostrophic wind assumes straight isobars. Real highs and lows have curved isobars, and air following a curved path is accelerating toward the centre of the curve, even at constant speed. That acceleration, V²/R, needs a net force pointing inward. The gradient wind is the frictionless balance between the PGF, the Coriolis force and this centripetal term. It is the better model for flow around closed highs and lows above the friction layer." },
+    { heading: "Around a low: sub-geostrophic", body: "Around a low (cyclonic curvature) the inward-pointing force is the PGF. It has to do two jobs: balance the outward Coriolis force and also supply the centripetal acceleration. So for the same pressure gradient the wind is slower than the geostrophic value: the gradient wind is sub-geostrophic. In symbols the balance is V²/R + fV = fV_g, where V_g is the geostrophic wind for the same gradient and R is the radius of curvature." },
+    { heading: "Around a high: super-geostrophic", body: "Around a high (anticyclonic curvature) the inward force is the Coriolis force, and the PGF points outward. Coriolis now has to balance the PGF and supply the centripetal acceleration, so for the same gradient the wind is faster than geostrophic: super-geostrophic. The balance is V²/R + fV_g = fV. A compact way to remember both: lows are slow (sub), highs are fast (super)." },
+    { heading: "Worked numbers", body: "Take f = 10⁻⁴ s⁻¹ and R = 1 000 km, so fR = 100 m/s. For a low with V_g = 20 m/s, V² + 100V − 2 000 = 0 gives V = (−100 + √18 000)/2 ≈ 17 m/s, below 20. For a high with V_g = 5 m/s, V² − 100V + 500 = 0 gives V ≈ 5.3 m/s, slightly above 5. At large R the difference is small, and that is why geostrophic balance is a good approximation for broad systems." },
+    { heading: "A hidden limit on highs", body: "In the high-pressure case the quadratic V² − fR·V + fR·V_g = 0 has a real solution only when fR·V_g ≤ (fR)²/4, that is, V_g ≤ fR/4. For R = 250 km and f = 10⁻⁴ s⁻¹ this means V_g can be at most 6.25 m/s. In other words the pressure gradient near the centre of a high cannot be large: highs have weak winds and a broad, flat pressure pattern, while lows can have steep gradients and strong winds. This is why deep, violent systems are cyclones and not anticyclones." },
+    { heading: "Exam traps", body: "Sub-geostrophic around lows, super-geostrophic around highs; do not reverse them. The gradient wind still blows parallel to the isobars (it is frictionless); it is only its speed that differs from V_g. It applies above the friction layer; near the ground friction also enters. If the question does not mention curvature, use the geostrophic wind, and if R is very large the two are practically the same." }
   ],
 
   examPoints: [
@@ -1894,21 +1869,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "Why a jet exists at all",
-      body:
-        "In mid-latitudes, cold polar air and milder subtropical air share a frontier. That horizontal temperature contrast is a baroclinic zone. Through the depth of the troposphere, the balanced wind usually increases with height in such zones — so the fastest flow concentrates near the tropopause in a narrow core: the polar jet. Winter strengthens the temperature contrast → often a stronger polar jet.",
-    },
-    {
-      heading: "Two jets, two jobs",
-      body:
-        "Polar jet ↔ storm track and mid-latitude systems. Subtropical jet ↔ upper branch / poleward edge of the Hadley circulation near the subtropics. Both can appear on the same winter map. Do not assume Earth has only one jet ribbon.",
-    },
-    {
-      heading: "Weather relevance",
-      body:
-        "Surface cyclones often move in step with the mid-latitude jet pattern. Forecasters inspect 300 hPa charts for a reason: the jet shows where the upper flow is strong and where storm organisation is favoured. Jet streaks (speed maxima along the jet) have entrance and exit regions with preferred ascent or descent — advanced but useful conceptual models. For Pakistan/FPSC context, winter jet structure is part of the western-disturbance story.",
-    },
+    { heading: "What a jet stream is", body: "Jet streams are narrow, fast ribbons of air in the upper troposphere, typically near 200–300 hPa and close to the tropopause, with core speeds often above 100 kt (about 50 m/s). The formal WMO threshold is lower: 30 m/s (about 60 kt). They are thousands of kilometres long, a few hundred kilometres wide and only a few kilometres deep, and in the mid-latitudes they blow from the west." },
+    { heading: "Why they exist: the thermal wind", body: "The thermal-wind relation says that the geostrophic wind changes with height where there is a horizontal temperature gradient: Δu/Δz ≈ (g/fT)(−ΔT/Δy). Where a strong horizontal temperature contrast (a front, the polar-front zone) extends through the troposphere, the westerly wind keeps increasing with height until it peaks near the tropopause, forming a jet. As a worked example, if temperature falls by 15 K over 1 500 km toward the pole at a mean T = 270 K and f = 10⁻⁴ s⁻¹, the wind grows by about 3.6 m/s per kilometre. Over an 8 km layer that is nearly 30 m/s, which explains the speeds found at jet level." },
+    { heading: "Two jets, two jobs", body: "The polar-front jet lies near 50–60° latitude above the strong temperature gradient of the polar front. It is strong, variable and meandering, and it steers mid-latitude storms. The subtropical jet lies near 25–35°, at the poleward edge of the Hadley cell, where air carrying high angular momentum moves poleward aloft. It is steadier. Both are stronger in winter, when the equator-to-pole temperature contrast is larger, and both shift poleward in summer." },
+    { heading: "Pakistan link", body: "In winter the subtropical westerly jet lies close to the tropopause break over northern Pakistan, and western disturbances travel eastward along it. Shifts of the jet therefore change where winter rain and mountain snow fall. In summer the jet moves north and the region falls under the influence of the monsoon and the heat low instead." },
+    { heading: "Weather and aviation relevance", body: "Jets mark regions of strong vertical and horizontal wind shear, so they are associated with clear-air turbulence. They steer surface cyclones, and surface lows tend to deepen beneath the parts of a jet where the air aloft is diverging. Aircraft use tailwinds on eastbound routes and avoid the core on westbound flights. Forecasters track jet position and strength as a first guide to where storms will go." },
+    { heading: "Exam traps", body: "Mid-latitude jets are westerly, that is, they blow from the west. The polar jet sits above the polar front; the subtropical jet sits at the Hadley cell edge. The thermal wind depends on the horizontal temperature gradient, not on a temperature change with height. The thermal wind is a difference between two geostrophic winds, not a wind you measure at one level. The WMO threshold (30 m/s) is not the same as typical core speeds (often over 50 m/s)." }
   ],
 
   examPoints: [
@@ -2032,21 +1998,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "Sea and land breezes — a daily pressure story",
-      body:
-        "By day, land warms faster than the adjacent sea. Air over land becomes warmer and lower in pressure; cooler higher-pressure air over the water flows onshore — the sea breeze, often strongest in the afternoon. By night, land cools faster; pressure rises over land relative to the sea and a weaker land breeze may blow offshore. Timing is the exam key: afternoon coast → think sea breeze, not land breeze.",
-    },
-    {
-      heading: "Mountain and valley winds",
-      body:
-        "Slopes heat in the sun; air moves upslope by day (valley wind). At night slopes cool; denser air drains downslope (mountain wind). Same diurnal logic as sea/land breezes, applied to terrain.",
-    },
-    {
-      heading: "Foehn / chinook — warm dry lee winds",
-      body:
-        "Moist air forced up a mountain range cools, clouds form, and rain or snow often falls on the windward side — latent heat is released. On the lee side the air descends, warms at the dry adiabatic rate, and arrives warmer and much drier than it began. Signature: rapid warming and drying with gusty downslope flow after windward precipitation. Foehn is not “cold wet air on the lee.”",
-    },
+    { heading: "Local winds: heating and terrain", body: "Local winds are driven by small-scale thermal or topographic contrasts, not by the large-scale pressure gradient alone. The three to know are the sea and land breezes, the mountain and valley breezes, and the foehn or chinook. The monsoon is a seasonal wind of the same family, but on a continental scale, and has its own topic." },
+    { heading: "Sea and land breezes", body: "Land warms and cools faster than water, because water has a large heat capacity and mixes heat downward. By day the land heats the air above it; that air expands and rises, lowering pressure near the surface over land, and cooler, higher-pressure air flows from the sea onto the land: the sea breeze, strongest in the mid-afternoon and reaching inland tens of kilometres. A return flow toward the sea aloft completes the circulation. At night the land cools faster than the sea, the pressure pattern reverses, and a weaker land breeze blows offshore. The Karachi sea breeze is the standard Pakistani example and helps keep Karachi cooler than the inland plains on hot afternoons." },
+    { heading: "Mountain and valley breezes", body: "By day the sun heats the slopes, and the air next to them warms and flows upslope: the valley wind, also called the anabatic wind. At night the slopes lose heat by radiation, the air next to them cools, becomes denser and drains downslope: the mountain wind, also called the katabatic wind. It is the same day-night logic as the sea breeze, applied to terrain, and it is important in the northern valleys of Pakistan and for cold-air pools and fog in basins at night." },
+    { heading: "Foehn and chinook: warm, dry winds on the lee side", body: "When moist air is forced up a mountain range it cools, clouds form, and rain or snow falls on the windward side; the condensation releases latent heat, so the air cools more slowly (at the saturated rate, about 4–9 °C/km). Over the crest it descends and warms at the dry adiabatic rate, 9.8 °C/km, arriving on the lee side warmer and drier than it started. A worked example: air at 20 °C with a dew point of 14 °C rises to its condensation level at about 125 × 6 = 750 m, cooling to about 12.7 °C; it then rises to a 3 km crest at an assumed saturated rate of 5 °C/km, cooling a further 11 °C to about 1.4 °C; descending 3 km dry it warms by about 29 °C and reaches about 31 °C at the foot of the lee slope, 11 °C warmer than it began." },
+    { heading: "Seasonal and named winds", body: "Seasonal winds such as the monsoon reverse over months because of the seasonal land-ocean temperature contrast. Named regional winds reflect local geography and pressure patterns: the mistral and bora are cold downslope winds in Europe, the sirocco is a hot wind from the Sahara, the harmattan is a dry dusty wind of West Africa, and the loo is the hot dry westerly wind of the Pakistani and Indian plains in May–June. Do not confuse the loo with a foehn: the loo is a large-scale hot continental wind, not a lee-slope effect." },
+    { heading: "Exam traps", body: "Sea breeze in the afternoon, land breeze at night; valley breeze by day, mountain breeze at night. Foehn air is warm and dry on the lee side; windward air is cloudy and wet. Winds are named from where they blow from, so a sea breeze blows from the sea. Local winds are small in scale and short in time, unlike synoptic cyclones." }
   ],
 
   examPoints: [
@@ -2155,21 +2112,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "What makes a monsoon a monsoon",
-      body:
-        "Many places get seasonal rain. A monsoon, in the classic sense, adds a clear seasonal flip of the prevailing wind linked to land–sea heating contrast. Summer heating of the Asian continent deepens a low-pressure belt; moist air streams in from the Indian Ocean. Winter cools the land relative to the ocean and the large-scale flow tends to reverse toward drier continental outflow over much of the subcontinent.",
-    },
-    {
-      heading: "Feedback: rain is not only a result, it is fuel",
-      body:
-        "When moisture condenses in towering monsoon clouds, latent heat is released. That heating helps drive upward motion and can intensify the whole circulation — a feedback, not a side note. Turning monsoon into “it rains because it rains” misses this engine.",
-    },
-    {
-      heading: "Pakistan on the fringe",
-      body:
-        "Only parts of Pakistan receive reliable, substantial summer monsoon totals; many districts stay dry. Year-to-year variability is large. Do not describe the whole country as a uniform wet tropical monsoon climate. Winter western disturbances are a different moisture pathway and matter a lot for northern and western areas.",
-    },
+    { heading: "What makes a monsoon", body: "A monsoon is a seasonal reversal of the prevailing wind, driven by the differential heating of land and ocean. Heavy rain is a consequence, not the definition. In summer the continental interior, including the Tibetan Plateau and the Indian subcontinent, heats strongly and a thermal low forms. Moist ocean air is drawn in, producing the wet or summer monsoon. In winter the land cools faster than the ocean, the pressure gradient reverses and dry flow goes offshore: the dry or winter monsoon. The seasonal migration of the ITCZ is closely linked to monsoon onset and withdrawal." },
+    { heading: "The moisture supply and the engine", body: "The moisture comes from the Arabian Sea and the Bay of Bengal. Monsoon low-pressure systems form over the Bay of Bengal and move west and north-west, and westerly waves from the north interact with them. When the moisture condenses in deep clouds, latent heat is released, warming the air and strengthening the low-level inflow. The rain is therefore not just the product of the circulation; it helps to power it, and this positive feedback is part of why the monsoon is such a robust seasonal system." },
+    { heading: "Onset, spells and breaks", body: "PMD's usual onset date for Pakistan is 1 July (in 2025 it began on 26 June, a few days early). Rain falls in active spells separated by breaks. In a break the monsoon trough moves north toward the Himalayan foothills, the plains turn dry and the mountains get heavy rain. Spells are caused by monsoon lows and by westerly waves interacting with monsoon moisture; the combination of moisture and a westerly trough gives the heaviest and most dangerous rain over the northern ranges and Punjab." },
+    { heading: "Pakistan on the fringe", body: "Pakistan lies on the north-western edge of the South Asian monsoon, far from the moisture source, so rainfall is strongly variable: a small shift in the position of the monsoon trough changes the rainfall sharply. Eastern Punjab and the northern ranges receive much more than Sindh and Balochistan, and large areas stay arid or semi-arid. In summer the heat low over Sindh and Balochistan and the monsoon trough over the Indo-Gangetic plain set the flow. Winter rain is a separate story, because it comes mainly from western disturbances, not from the monsoon." },
+    { heading: "2025 as a worked example", body: "PMD reported season rainfall of 172.8 mm for Pakistan in July–September 2025, about 23% above normal (Punjab +34%, Sindh +26% and Balochistan +28%). Sialkot Cantt recorded 363.5 mm in one day on 27 August. September was the wettest compared with normal, when a deep depression crossed the Sindh–Makran coast, which PMD called rare for that month. Short, intense rain over cities exceeds drainage capacity, which is why forecasts must give the amount, place and time." },
+    { heading: "Exam traps", body: "A monsoon is defined by wind reversal, not only by rain. Do not mix the regional monsoon season (June–September) with PMD's July–September reporting window; say which one you mean. The summer monsoon is not the main source of winter rain in Pakistan; western disturbances are. The monsoon is not a continuous rainfall but active and break spells." }
   ],
 
   examPoints: [
@@ -2298,31 +2246,13 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "Start here: unequal heating",
-      body:
-        "Sunlight is concentrated near the equator and spread thin near the poles. Warm air in the tropics is less dense and tends to rise; cooler high-latitude air is denser and tends to sink. Rising air is linked with clouds and rain (air cools as it rises, moisture condenses). Sinking air is linked with clearer, drier conditions (air warms as it descends and relative humidity drops). Any global circulation model is really a story about where air rises and where it sinks.",
-    },
-    {
-      heading: "Hadley cell — the tropical loop you must know",
-      body:
-        "Picture the equator: strong heating → rising air → rain (ITCZ). Aloft, that air spreads toward the subtropics. Near about 30° latitude it sinks, building the subtropical high-pressure belts. At the surface, air flows back toward the equator. Earth’s rotation twists that return flow so that, in the tropics, surface winds are the trade winds (northeast trades in the Northern Hemisphere, southeast trades in the Southern). One exam sentence: rising = wet ITCZ; sinking ≈ 30° = dry subtropical deserts and semi-deserts.",
-    },
-    {
-      heading: "Polar cell and the polar front",
-      body:
-        "Over the poles, cold air sinks and spills outward at the surface. Rotation again twists the flow, giving polar easterlies. Around 60°, this cold polar air collides with milder air from lower latitudes. That battle zone is the polar front — a cradle for mid-latitude cyclones. You do not need equations here: cold side, warm side, frequent storms near that latitude belt.",
-    },
-    {
-      heading: "Ferrel cell — the confusing middle one",
-      body:
-        "Between ~30° and ~60° lies the Ferrel cell. At the surface, the stand-out fact for exams is the belt of prevailing westerlies (winds from west to east) that steer much mid-latitude weather. Textbooks call Ferrel thermally indirect: unlike Hadley, you should not explain it as a clean tropical-style heat engine driven only by heating at 60° and cooling at 30°. Large eddies (weather systems and waves) help maintain the average mid-latitude overturning. Practical takeaway: do not describe Ferrel as “just another Hadley cell.”",
-    },
-    {
-      heading: "What the model is — and is not",
-      body:
-        "Use the three cells to organise world patterns: deserts near 30°, rains near the ITCZ, westerlies in mid-latitudes, easterlies near the poles. Do not expect a satellite loop or a day’s chart to show three tidy conveyor belts. Monsoons, land–sea contrasts, jet streams, and Rossby waves all distort the simple picture. The model is a scaffold, not a photograph.",
-    },
+    { heading: "The starting point: uneven heating", body: "The equator receives more solar energy per unit area than the poles, so without circulation the tropics would keep warming and the poles cooling. The general circulation is the time-averaged, large-scale motion of the atmosphere that carries heat poleward and so evens out part of that imbalance (the oceans carry the rest). The idealised three-cell model is the simplest picture of it." },
+    { heading: "The Hadley cell", body: "Air rises near the equator, where heating is greatest, in the ITCZ with deep towering clouds and heavy rain. It flows poleward aloft, cools, and sinks near 30° latitude, warming by compression and drying, which creates the subtropical highs and the great deserts. At the surface it returns equatorward as the trade winds, north-easterly in the Northern Hemisphere and south-easterly in the Southern Hemisphere, turned by Coriolis. The Hadley cell is thermally direct: warm air rises and cold air sinks." },
+    { heading: "The polar cell and the polar front", body: "Air rises near 60° latitude, flows poleward aloft, sinks over the poles and returns equatorward at the surface as the polar easterlies. This cell is also thermally direct. Where cold polar air meets warmer mid-latitude air there is a strong temperature contrast, the polar front, above which the polar-front jet forms." },
+    { heading: "The Ferrel cell in the middle", body: "Between about 30° and 60° lies the Ferrel cell. Its mean motion is sinking at 30° and rising at 60°, which looks like a warm-sinking, cold-rising circulation and is therefore thermally indirect. It is not driven by heating but by eddies, the travelling highs and lows, which transport heat and momentum poleward. At the surface it gives the mid-latitude westerlies." },
+    { heading: "Pressure and wind belts", body: "The cells produce a pattern: low pressure at the equator (the ITCZ, or doldrums), high pressure near 30° (the subtropical highs), low pressure near 60° (the subpolar lows) and high pressure at the poles. The surface winds between them are the trades (easterly), the westerlies and the polar easterlies. The jets lie at the boundaries of the cells. The whole pattern shifts with the seasons, following the Sun: the ITCZ is north of the equator in northern summer, and this seasonal movement is linked to the monsoon." },
+    { heading: "Pakistan's place in the picture", body: "Pakistan lies between about 24°N and 37°N, beneath the sinking limb of the Hadley cell and under the subtropical high in winter, which is why much of the country is arid or semi-arid. In summer the subtropical high moves north and the heat low and monsoon trough take over, bringing moisture. In winter the subtropical westerly jet and its western disturbances bring rain and snow to the north and west." },
+    { heading: "What the model is not", body: "The three-cell model is an average and an idealisation. The real circulation is three-dimensional and varies seasonally and from year to year: the winter-hemisphere Hadley cell is the strongest and can extend across the equator, the Walker circulation adds east–west cells, and the mid-latitude circulation is dominated by waves and eddies. Exam traps: the Ferrel cell is thermally indirect and eddy-driven, whereas the Hadley and polar cells are direct; air sinks at 30° (giving deserts) and rises at the equator and at 60°; and the trades blow from the east." }
   ],
 
   examPoints: [
@@ -2500,26 +2430,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "What you are looking at on a chart",
-      body:
-        "Open a mid-troposphere map (classically 500 hPa). Instead of a perfect west-to-east jet, the height contours usually buckle: a trough swings south, then a ridge swings north, then another trough. That sequence is the practical face of Rossby-wave flow. The wave is not a small ripple on a lake — a single trough–ridge pair can span a continent.",
-    },
-    {
-      heading: "Why these waves exist (simple physical story)",
-      body:
-        "Coriolis is stronger toward the poles and weaker toward the equator. Large-scale air moving north or south therefore feels a changing ‘spin environment.’ Potential vorticity conservation makes the flow oscillate about a mean latitude rather than run in a straight permanent path — the result is a train of long waves. You do not need the full equation for FPSC: remember that planetary waves are the natural large-scale response of westerlies on a rotating sphere with latitude-dependent Coriolis.",
-    },
-    {
-      heading: "Link to surface weather",
-      body:
-        "Upper troughs and ridges organise where surface storms strengthen or weaken. In standard conceptual models, the region downstream of an upper trough (ahead of the trough axis) often supports divergence aloft and ascent — favourable for surface cyclones to deepen. Under a building ridge, descent and more stable patterns are more common. Forecasting skill is matching the surface low’s position to the upper wave, not treating the surface chart in isolation.",
-    },
-    {
-      heading: "What Rossby waves are not",
-      body:
-        "Not a tornado, not a local mountain wave, not a sea-breeze circulation, not only an ocean phenomenon (ocean Rossby waves exist too, but this topic is atmospheric planetary waves in the westerlies). If the feature is a few kilometres wide or lasts an hour, it is the wrong scale.",
-    },
+    { heading: "What they are", body: "Rossby waves, or planetary waves, are large-scale, slow meanders in the mid-latitude westerly flow, usually numbering three to seven around a hemisphere. On a weather chart they appear as ridges, where the flow bulges poleward and the air is warm with mostly fair weather, and troughs, where it dips equatorward, with cold air and a tendency for storms to develop. Their wavelength is thousands of kilometres." },
+    { heading: "Why they exist: vorticity conservation", body: "A column of air keeps its absolute vorticity, ζ + f, roughly constant. When the air moves poleward, f increases, so the relative vorticity ζ must fall: the flow turns anticyclonically and forms a ridge. When it moves equatorward, f decreases, so ζ rises: the flow turns cyclonically and forms a trough. The change of f with latitude is called the β-effect, β = ∂f/∂y ≈ 1.6 × 10⁻¹¹ m⁻¹ s⁻¹ at 45°. The turning acts as a restoring force, so the pattern oscillates." },
+    { heading: "How fast they move", body: "The phase speed of a Rossby wave is c = U − β/k², where U is the mean westerly wind and k = 2π/L is the wavenumber. The wave tries to move west relative to the flow, at a speed that is larger for longer waves, while the westerlies carry it east. Short waves are carried east, long waves can stand still or even drift west (retrograde). Setting c = 0 for U = 20 m/s gives a stationary wavelength of about 7 000 km, which is why long waves tend to remain nearly still and set up persistent weather patterns." },
+    { heading: "Link to surface weather", body: "Ahead of an upper trough there is positive vorticity advection, upper-level divergence and rising air, which favours surface cyclone development and rain. Behind the trough the air sinks. Under a ridge, subsidence gives fair, dry weather and warm conditions. Long waves steer the surface systems, and when a wave pattern becomes stuck (a block), the same weather persists for days or weeks, for example a long heatwave under a ridge or prolonged rain ahead of a stationary trough. Western disturbances are troughs of this kind travelling along the subtropical jet and bringing winter rain to northern Pakistan." },
+    { heading: "How to read them on charts", body: "On a 500 hPa chart, find the troughs (low heights, cold air) and ridges (high heights, warm air) by following the height contours, and note the position of the axes. Count the waves to see whether the flow is zonal (few, small waves, fast) or meridional (large amplitude, slow, prone to blocking)." },
+    { heading: "Exam traps", body: "Rossby waves are planetary-scale and slow, not the same as gravity waves or sound waves. They exist because of the variation of the Coriolis parameter with latitude. They move west relative to the wind, but the net movement depends on U. Ridges are warm and fair; troughs are cold and stormy. Vorticity positive means cyclonic (anticlockwise in the Northern Hemisphere)." }
   ],
 
   examPoints: [
@@ -2639,26 +2555,12 @@ export const topics: Topic[] = [
   ],
 
   explanationSections: [
-    {
-      heading: "Height of a pressure surface — not surface pressure",
-      body:
-        "At the ground we map pressure on a flat height (sea level). Aloft we often fix the pressure (say 500 hPa) and map how high you must go to reach that pressure. Where the air column is cold and dense, pressure falls off faster with height, so the 500 hPa surface sits lower — a height ‘low’ or trough. Where the column is warm, the same pressure surface sits higher — a ridge. A 500 hPa low is therefore related to temperature structure in the column; it is not automatically the same label as a surface low, though they often couple in real systems.",
-    },
-    {
-      heading: "Reading wind from height contours",
-      body:
-        "Above the friction layer, wind is still governed by the same balances you learned: pressure-gradient (here expressed as a height gradient on the pressure surface), Coriolis, and sometimes curvature. Closely packed contours → strong gradient → strong wind. That is why jet streams light up as tight contour belts on 300 hPa charts. Curved contour patterns are the troughs and ridges of the Rossby-wave flow.",
-    },
-    {
-      heading: "Which level for which question?",
-      body:
-        "850 hPa: low-level warmth, cold advection, moisture tongues. 500 hPa: mid-level wave pattern and steering of synoptic systems. 300 or 200 hPa: jet core and upper divergence patterns. Pick the chart that matches the physics in the question — a jet-stream item is not answered from the surface isobar map alone.",
-    },
-    {
-      heading: "Link to surface development",
-      body:
-        "Downstream of an upper trough, divergence aloft often supports ascent and surface cyclone deepening in conceptual models. Under upper ridges, quieter conditions are more common. Upper-air charts exist so you can see that skeleton, not as decoration.",
-    },
+    { heading: "What an upper-air chart shows", body: "Upper-air charts are constant-pressure charts. Instead of showing pressure at a fixed height, they show the height of a chosen pressure surface, such as 850, 700, 500, 300 or 200 hPa, as contours of geopotential height in geopotential metres. Geopotential height accounts for the variation of gravity with latitude and height. At 500 hPa the contours are typically about 5 500 to 5 800 m." },
+    { heading: "Why heights reveal temperature", body: "Pressure falls with height more slowly in warm air than in cold air, because warm air is less dense. So a pressure surface lies higher over a warm column and lower over a cold column: high heights mean warm air and low heights mean cold air. This is the hypsometric relation: the thickness of a layer between two pressure surfaces is proportional to its mean temperature: Δz = (R_d T̄/g) ln(p₁/p₂), which is about 7.9 km × ln(p₁/p₂) for T̄ = 270 K. A troughs-and-ridges pattern of heights is therefore also a pattern of cold and warm air." },
+    { heading: "Reading the wind", body: "On a constant-pressure chart the geostrophic wind blows parallel to the height contours, with low heights on the left in the Northern Hemisphere, and its speed is V_g = (g/f)(ΔZ/Δn). The closer the contours, the stronger the wind. As a worked example, at 40°N (f = 9.37 × 10⁻⁵ s⁻¹) contours 120 m apart and 800 km apart give V_g = (9.81 ÷ 9.37 × 10⁻⁵) × (120 ÷ 800 000) ≈ 16 m/s. Because the chart is on a pressure surface, density drops out of the formula, which makes calculation simpler than on a surface map." },
+    { heading: "Which level for which question", body: "850 hPa (about 1.5 km) shows low-level temperature, moisture and winds, and fronts. 700 hPa (about 3 km) shows mid-level moisture and ascent. 500 hPa (about 5.5 km) is the 'steering level', because surface cyclones and anticyclones tend to move roughly with the flow at that level, and it is used for troughs, ridges and vorticity. 300 hPa (about 9 km) and 200 hPa (about 12 km) show the jet streams and the upper-level divergence that helps develop surface lows." },
+    { heading: "Link to surface development", body: "Forecasters look for the trough axis, the strongest winds and the vorticity maxima. Surface cyclones tend to develop ahead of an upper trough, where positive vorticity advection and divergence aloft create rising air, and anticyclones lie under ridges. The combination of upper and surface charts, together with satellite and radar, is the basis of weather analysis. In Pakistan a 500 hPa trough approaching from the west is the typical upper-air signature of a western disturbance." },
+    { heading: "Exam traps", body: "The chart shows the height of a pressure surface, not the pressure at a height. High height means warm air below, low height cold air. The wind is parallel to contours, not across them. The 500 hPa level (about 5.5 km) is the steering level. Constant-pressure charts use pressure as the vertical coordinate, so the vertical velocity is ω = dp/dt, and negative ω means rising air." }
   ],
 
   examPoints: [
