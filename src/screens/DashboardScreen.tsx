@@ -48,6 +48,15 @@ export function DashboardScreen() {
   const weekActivity = getWeekActivity(data);
 
   const globalTopicIds = useMemo(() => new Set(topics.map((t) => t.id)), []);
+  // Track-scoped topic ids — reused by readiness, weak topics, attention, daily review
+  const trackTopicIdSet = useMemo(() => {
+    const ids = new Set<string>();
+    for (const top of topics) {
+      const sid = sectionMap[top.sectionId]?.subjectId;
+      if (sid && subjectsByTrack(activeTrack).some((s) => s.id === sid)) ids.add(top.id);
+    }
+    return ids;
+  }, [activeTrack]);
   const stats = sd.statsFor('all');
   const globalStats = useMemo(() => ({
     ...stats,
@@ -57,12 +66,7 @@ export function DashboardScreen() {
   const allStats = useMemo(() => subjects.map((s) => sd.statsFor(s.id as SubjectId)), [sd, subjects]);
 
   const reviewDue = sd.revisionQueueAll();
-  const trackTopicsList = topics.filter((t) => {
-    const subjId = sectionMap[t.sectionId]?.subjectId;
-    return subjId ? subjectsByTrack(activeTrack).some((s) => s.id === subjId) : false;
-  });
-  const trackTopicIds = new Set(trackTopicsList.map((t) => t.id));
-  const weakTopics = getWeakTopics(data, trackTopicIds);
+  const weakTopics = getWeakTopics(data, trackTopicIdSet);
 
 
   const overallProgress = globalStats.totalTopics > 0 ? Math.round((globalStats.studiedTopics / globalStats.totalTopics) * 100) : 0;
@@ -86,12 +90,12 @@ export function DashboardScreen() {
   );
 
   const readiness = useMemo(
-    () => computeReadiness(data, globalStats.totalTopics, trackTopicIds),
-    [data, globalStats.totalTopics, trackTopicIds],
+    () => computeReadiness(data, globalStats.totalTopics, trackTopicIdSet),
+    [data, globalStats.totalTopics, trackTopicIdSet],
   );
   const gainOps = useMemo(
-    () => rankScoreGainOpportunities(data, trackTopicIds, 3),
-    [data, trackTopicIds],
+    () => rankScoreGainOpportunities(data, trackTopicIdSet, 3),
+    [data, trackTopicIdSet],
   );
   const readinessWhy = useMemo(
     () => readinessDrivers(readiness, reviewDue.length),
@@ -99,7 +103,7 @@ export function DashboardScreen() {
   );
 
   // Single recommendation source (attention.ts) — do not duplicate priority logic here
-  const attention = getAttentionItems(data, trackTopicIds, {
+  const attention = getAttentionItems(data, trackTopicIdSet, {
     getTopicExists: (id) => Boolean(getTopic(id)),
   });
   const rec = getDashboardRecommendation(attention, {
@@ -127,14 +131,6 @@ export function DashboardScreen() {
   };
 
   // Track-scoped topic ids for daily adaptive session
-  const trackTopicIdSet = useMemo(() => {
-    const ids = new Set<string>();
-    for (const top of topics) {
-      const sid = sectionMap[top.sectionId]?.subjectId;
-      if (sid && subjectsByTrack(activeTrack).some((s) => s.id === sid)) ids.add(top.id);
-    }
-    return ids;
-  }, [activeTrack]);
   const dailyTopicIds = useMemo(
     () => buildDailyReviewTopicIds(data, trackTopicIdSet, 6),
     [data, trackTopicIdSet],

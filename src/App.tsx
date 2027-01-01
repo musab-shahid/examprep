@@ -158,6 +158,14 @@ function AppContent() {
   }, []);
 
   const [storageWarning, setStorageWarning] = useState<string | null>(() => consumeStorageWarning());
+  // storage.ts records warnings at any time (e.g. mid-session save failure); poll so the banner appears
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const msg = consumeStorageWarning();
+      if (msg) setStorageWarning(msg);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const hasBackup = useMemo(() => Boolean(getBackupRaw()), [storageWarning]);
 
