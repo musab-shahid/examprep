@@ -34,7 +34,7 @@ export const topics: Topic[] = [
       id: "meteo-origin-evolution-escape-skill",
       title: "Why H/He did not become today's air",
       summary: "Light gases + hot young Earth → escape.",
-      explanation: "Hydrogen and helium move fast at a given temperature. On a hot, lower-gravity early Earth many atoms exceeded escape velocity. The teaching point is negative: today's nitrogen–oxygen air is not leftover primitive solar-composition gas.",
+      explanation: "Hydrogen and helium move fast at a given temperature. On a hot early Earth, whose gravity is too weak to hold such light gases, many atoms exceeded escape velocity. The teaching point is negative: today's nitrogen–oxygen air is not leftover primitive solar-composition gas.",
       examples: [
         { problem: "Why is the modern atmosphere not mostly hydrogen?", solution: "Early H/He escaped; secondary and biological processes built later composition.", answer: "Early escape of H/He" }
       ],
@@ -484,9 +484,9 @@ export const topics: Topic[] = [
   definition: "Atmospheric motions are classified by horizontal size and typical lifetime. From smallest to largest one speaks of microscale, mesoscale, synoptic scale, and global or planetary scale. Larger systems generally last longer and often steer or contain the smaller ones.",
   keyFacts: [
     "Microscale: centimetres to metres; seconds to minutes (turbulent eddies, small gusts)",
-    "Mesoscale: a few kilometres to about 100 km; minutes to about a day (sea breezes, thunderstorms, tornadoes)",
-    "Synoptic scale: hundreds to thousands of kilometres; days to a week or more (fronts, mid-latitude cyclones, hurricanes)",
-    "Global/planetary scale: continental to global; weeks to months (long waves that steer storm tracks)",
+    "Mesoscale: about 1 km to about 1 000 km; hours to about a day (sea breezes, thunderstorms, squall lines, tornadoes)",
+    "Synoptic scale: about 1 000 to 5 000 km; days to a week or more (fronts, mid-latitude cyclones, anticyclones, hurricanes)",
+    "Global/planetary scale: more than about 5 000 km; weeks to months (general circulation, jet streams, long waves that steer storm tracks)",
     "Synoptic and global scales together are sometimes called macroscale",
     "Tornadoes are mesoscale features even when embedded in a larger synoptic cyclone"
   ],
@@ -563,9 +563,9 @@ export const topics: Topic[] = [
     headers: ["Scale", "Size", "Time", "Examples"],
     rows: [
       ["Microscale", "cm–m", "Seconds–minutes", "Turbulent eddies"],
-      ["Mesoscale", "km–~100 km", "Minutes–~1 day", "Sea breeze, thunderstorm, tornado"],
-      ["Synoptic", "100s–1000s km", "Days–~1 week", "Fronts, mid-latitude cyclone, hurricane"],
-      ["Planetary", "Continental–global", "Weeks–months", "Longwaves, storm-track guides"],
+      ["Mesoscale", "~1–1 000 km", "Hours–~1 day", "Sea breeze, thunderstorm, tornado"],
+      ["Synoptic", "~1 000–5 000 km", "Days–~1 week", "Fronts, mid-latitude cyclone, hurricane"],
+      ["Planetary", "> ~5 000 km", "Weeks–months", "Longwaves, storm-track guides"],
     ],
   },
   examPoints: [
@@ -799,7 +799,7 @@ export const topics: Topic[] = [
   keyFacts: [
     "Lapse rate = change of temperature with height (conventionally positive when temperature falls upward)",
     "DALR ≈ 9.8 °C/km (often taken as 10 °C/km in MCQs) for unsaturated parcels",
-    "SALR is smaller than DALR — typically about 4–7 °C/km — because condensation releases latent heat",
+    "SALR is smaller than DALR — typically about 4–9 °C/km (about 4 in warm, moist air, approaching the DALR in cold, dry air) — because condensation releases latent heat",
     "ELR is measured by radiosonde or aircraft; it is not a fixed constant of nature",
     "When temperature increases with height, the environmental lapse rate is negative — that layer is an inversion"
   ],
@@ -861,7 +861,7 @@ export const topics: Topic[] = [
     headers: ["Rate", "What it describes", "Typical value", "Notes"],
     rows: [
       ["DALR", "Unsaturated parcel ascent/descent", "≈ 9.8 °C/km", "Fixed by thermodynamics"],
-      ["SALR", "Saturated (cloudy) parcel ascent", "≈ 4–7 °C/km", "Smaller because of latent heat"],
+      ["SALR", "Saturated (cloudy) parcel ascent", "≈ 4–9 °C/km", "Smaller because of latent heat"],
       ["ELR", "Actual atmosphere (sounding)", "Varies", "Measured; used for stability"]
     ]
   },
@@ -879,7 +879,7 @@ export const topics: Topic[] = [
       variables: [
         { symbol: "\\mathrm{ELR}", meaning: "environmental lapse rate (°C/km)" },
         { symbol: "\\Gamma_d", meaning: "DALR ≈ 9.8 °C/km" },
-        { symbol: "\\Gamma_s", meaning: "SALR ≈ 4–7 °C/km" }
+        { symbol: "\\Gamma_s", meaning: "SALR ≈ 4–9 °C/km" }
       ]
     }
   ],
@@ -1281,7 +1281,7 @@ export const topics: Topic[] = [
       variables: [
         { symbol: "\\mathrm{ELR}", meaning: "environmental lapse rate (°C/km)" },
         { symbol: "\\Gamma_d", meaning: "DALR ≈ 9.8 °C/km" },
-        { symbol: "\\Gamma_s", meaning: "SALR ≈ 4–7 °C/km" }
+        { symbol: "\\Gamma_s", meaning: "SALR ≈ 4–9 °C/km" }
       ]
     }
   ],
@@ -1881,7 +1881,7 @@ export const topics: Topic[] = [
   order: 4,
   title: "Jet Stream Dynamics",
   definition:
-    "Jet streams are narrow ribbons of very fast wind near the top of the troposphere. They form where the atmosphere’s horizontal temperature contrast is strong: the thermal-wind idea says a sharp temperature gradient with height builds strong upper-level winds. The polar jet sits over the main mid-latitude temperature battleground and helps steer storms; the subtropical jet marks the poleward edge of the Hadley cell.",
+    "Jet streams are narrow ribbons of very fast wind near the top of the troposphere. They form where the atmosphere’s horizontal temperature contrast is strong: the thermal-wind idea says a strong horizontal temperature gradient makes the geostrophic wind increase with height, building strong upper-level winds. The polar jet sits over the main mid-latitude temperature battleground and helps steer storms; the subtropical jet marks the poleward edge of the Hadley cell.",
 
   keyFacts: [
     "Jets are upper-level features (often near 200–300 hPa), not surface winds",
@@ -2867,7 +2867,7 @@ export const topics: Topic[] = [
         },
       ],
       shortcuts: ["RH ≠ absolute moisture", "High Td → moist air", "w for process math"],
-      traps: ["90% RH in cold air holds more water than 50% RH in warm air"],
+      traps: ["Assuming 90% RH in cold air means more water than 50% RH in warm air (it holds less)"],
     },
     {
       id: "meteo-moisture-metrics-depression",
@@ -5438,7 +5438,7 @@ export const topics: Topic[] = [
     {
       mistake: "Calling 4 oktas “overcast”",
       correction:
-        "4 oktas is half covered (scattered/broken border depending on layering); overcast is 8.",
+        "4 oktas is half covered (SCT in METAR: 3–4 oktas; BKN starts at 5); overcast is 8.",
       explanation: "Okta scale is linear in eighths.",
     },
     {
@@ -6484,7 +6484,7 @@ export const topics: Topic[] = [
   title: "Orbital Milankovitch Cycles",
   definition: "Milankovitch cycles are slow changes in Earth’s orbit and tilt that redistribute insolation by season and latitude over tens of thousands of years. They help pace ice-age rhythms; they do not explain industrial-era warming as a primary cause.",
   keyFacts: [
-    "Eccentricity: ~100,000-year cycle — shape of the orbit",
+    "Eccentricity: ~100,000-year (and ~400,000-year) cycles — shape of the orbit",
     "Obliquity: ~41,000-year cycle — tilt ~22.1°–24.5° (now ~23.5°)",
     "Precession: ~19–23,000-year cycle — seasonal timing of perihelion",
     "They change distribution of sunlight more than total solar output alone",
@@ -6537,7 +6537,7 @@ export const topics: Topic[] = [
 {
   id: "meteo-climate-feedbacks",
   sectionId: "METEO-08",
-  order: 4,
+  order: 3,
   title: "Climate Feedback Mechanisms",
   definition: "Feedbacks amplify or damp climate perturbations. Positive feedbacks reinforce the initial change; negative feedbacks oppose it. Water vapour, ice-albedo, and certain cloud responses are central examples in greenhouse warming discussions.",
   keyFacts: [
@@ -6810,7 +6810,7 @@ export const topics: Topic[] = [
   sectionId: "METEO-08",
   order: 7,
   title: "The Pakistan National Climate Change Policy (NCCP) 2012",
-  definition: "Pakistan’s NCCP (2012) is the national policy framework for climate change. It prioritises adaptation to impacts already facing the country while also addressing mitigation, capacity, and mainstreaming across sectors.",
+  definition: "Pakistan’s NCCP (first adopted in 2012 and updated in 2021) is the national policy framework for climate change. It prioritises adaptation to impacts already facing the country while also addressing mitigation, capacity, and mainstreaming across sectors.",
   keyFacts: [
     "Adaptation is a central emphasis for a high-impact country",
     "Pakistan contributes less than about 1% of global greenhouse gas emissions yet faces high climate vulnerability — a standard equity and policy talking point",
@@ -8546,10 +8546,10 @@ export const topics: Topic[] = [
   sectionId: "METEO-08",
   order: 8,
   title: "Pakistan's Emissions, NCCP and NDC",
-  definition: "Pakistan emits a very small share of global greenhouse gases but is highly exposed to climate hazards. Its policy anchors are the National Climate Change Policy (2012) and the updated 2021 Nationally Determined Contribution (NDC).",
+  definition: "Pakistan emits a very small share of global greenhouse gases but is highly exposed to climate hazards. Its policy anchors are the National Climate Change Policy (first adopted 2012, updated 2021) and the updated 2021 Nationally Determined Contribution (NDC).",
   keyFacts: [
     "Pakistan emits less than 1 % of global greenhouse gases, about 2 t CO₂e per person (less than half the global average)",
-    "National Climate Change Policy (NCCP): 2012",
+    "National Climate Change Policy (NCCP): first adopted in 2012 and updated in 2021",
     "Updated 2021 NDC: cut projected emissions by 50 % by 2030",
     "That 50 % is 15 % unconditional plus a further 35 % conditional on international finance",
     "Pakistan ranks 15th in the long-term Climate Risk Index (1995–2024)",
@@ -8572,8 +8572,8 @@ export const topics: Topic[] = [
       traps: ["Saying the whole 50 % is unconditional", "Measuring against a past year instead of projected 2030 emissions"]
     }
   ],
-  examPoints: ["Under 1 % of global greenhouse gases; about 2 t CO₂e per person", "NCCP 2012", "Updated 2021 NDC: 50 % cut of projected 2030 emissions (15 % + 35 %)", "Climate Risk Index rank 15"],
-  commonMistakes: ["Quoting the 50 % as unconditional.", "Confusing NCCP (2012) with the NDC (updated 2021).", "Quoting figures without noting that the NDC registry may have a newer version."],
+  examPoints: ["Under 1 % of global greenhouse gases; about 2 t CO₂e per person", "NCCP first adopted 2012, updated 2021", "Updated 2021 NDC: 50 % cut of projected 2030 emissions (15 % + 35 %)", "Climate Risk Index rank 15"],
+  commonMistakes: ["Quoting the 50 % as unconditional.", "Mixing up the NCCP (a policy framework, 2012, updated 2021) with the NDC (the emissions target under the Paris Agreement, updated 2021).", "Quoting figures without noting that the NDC registry may have a newer version."],
   relatedTopics: ["meteo-pakistan-nccp", "meteo-nccp-objectives", "meteo-radiative-forcing"],
   content: true,
   buildsOn: ["meteo-pakistan-nccp"],
@@ -8642,7 +8642,7 @@ export const topics: Topic[] = [
   definition: "Pakistan lies on the collision zone of the Indian and Eurasian plates, and its Makran coast is a subduction zone. PMD runs the National Seismic Monitoring and Tsunami Early Warning Centre in Islamabad.",
   keyFacts: [
     "Balochistan, Khyber Pakhtunkhwa and Gilgit-Baltistan lie on the southern edge of the Eurasian plate; Sindh, Punjab and Azad Kashmir lie on the north-western edge of the Indian plate",
-    "Named faults: the Chaman Fault and the Jhelum fault zone (the 2005 epicentre); the Makran coast is a subduction zone",
+    "Named faults on the Wikipedia list: the Chaman Fault and the Jhelum fault zone (the 2005 rupture is usually attributed to the Balakot–Bagh fault); the Makran coast is a subduction zone",
     "PMD's seismic centre (Islamabad) is listed as the Seismic Monitoring and Tsunami Early Warning Centre; it works with the National Tsunami Warning Centre in Karachi and the Pakistan Navy",
     "A tsunami is possible when an earthquake is offshore, shallow and large (Mw about 7 or more)",
     "1935 Balochistan (Quetta): 31 May 1935, Mw 7.7, about 30 000–60 000 dead",

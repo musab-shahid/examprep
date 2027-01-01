@@ -6684,10 +6684,10 @@ export const questions: Question[] = [
   explanation: "15 % of 400 = 0.15 × 400 = 60 Mt. (The full 50 % target would cut 200 Mt, and the conditional 35 % would cut 140 Mt.) This is an illustration, not Pakistan's actual projection.",
   sourceCitation: "Added from METEO notes and supplement" },
 { id: "METEO-08-Q305", sectionId: "METEO-08", topicId: "meteo-pakistan-ndc", difficulty: "easy", type: "single",
-  question: "Pakistan's National Climate Change Policy (NCCP) dates from:",
+  question: "Pakistan's National Climate Change Policy (NCCP) was first adopted in:",
   options: ["2017", "2021", "2012", "2005"],
   correctAnswer: 2,
-  explanation: "The NCCP dates from 2012; the updated NDC is from 2021.",
+  explanation: "The NCCP was first adopted in 2012 (and updated in 2021); the updated NDC is also from 2021. Do not confuse the policy with the emissions target.",
   sourceCitation: "Added from METEO notes and supplement" },
 { id: "METEO-08-Q306", sectionId: "METEO-08", topicId: "meteo-pakistan-ndc", difficulty: "medium", type: "true_false",
   question: "True or False: Pakistan emits more than 10 % of global greenhouse gases.",
@@ -6789,7 +6789,7 @@ export const questions: Question[] = [
   question: "True or False: The Chaman Fault and the Jhelum fault zone are named among Pakistan's major faults.",
   options: ["True", "False"],
   correctAnswer: 0,
-  explanation: "True. The Jhelum fault zone was the 2005 epicentre region, and the Chaman Fault is a major fault in Balochistan.",
+  explanation: "True. Both are named on the list of Pakistan earthquakes: the Jhelum fault zone is named for the 2005 event (though the rupture is usually attributed to the Balakot–Bagh fault), and the Chaman Fault is a major fault in Balochistan.",
   sourceCitation: "Added from METEO notes and supplement" },
 
 ];
